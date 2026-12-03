@@ -42,7 +42,7 @@
 
 - **Сайт и API:** Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4. Хостинг: Netlify.
 - **База, вход, файлы:** Supabase (Postgres с RLS, Auth, Storage). Цены, лимиты и квоты считает база, а не клиент.
-- **ИИ:** цепочка провайдеров Gemini, OpenRouter и Anthropic с резервированием квоты на каждый запрос.
+- **ИИ:** цепочка провайдеров Gemini и OpenRouter (бесплатные модели) с резервированием квоты на каждый запрос.
 - **Каналы:** WhatsApp (ссылка `wa.me`), Telegram (уведомления продавцу через бота, ссылка на личный чат для покупателя).
 - **Эксплуатация:** `/api/health` (проверка живости и базы), монитор UptimeRobot, счётчик посетителей Umami без cookie (включается `NEXT_PUBLIC_UMAMI_ID`), ежедневные зашифрованные резервные копии базы в GitHub Actions.
 - **Тесты:** Vitest (юнит), pgTAP (политики RLS), Playwright (e2e на настоящем локальном Supabase).

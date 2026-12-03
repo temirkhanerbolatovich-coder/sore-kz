@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({ create: vi.fn(), download: vi.fn(), rpc: vi.fn(), remove: vi.fn(), send: vi.fn() }));
-vi.mock("@anthropic-ai/sdk", () => ({ default: class { messages = { create: mocks.create }; } }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({
   auth: { getUser: async () => ({ data: { user: { id: "owner" } } }) },
   storage: { from: () => ({ download: mocks.download }) },
@@ -12,7 +11,12 @@ import { POST } from "@/app/api/ai/product-card/route";
 const url = "https://test.supabase.co/storage/v1/object/public/product-photos/owner/a.jpg";
 const request = (photo_url: unknown = url) => new Request("http://localhost/api/ai/product-card", { method: "POST", body: JSON.stringify({ photo_url }) });
 beforeEach(() => {
-  vi.stubEnv("AI_PROVIDERS", "gemini,openrouter,anthropic"); vi.stubEnv("GEMINI_API_KEY", ""); vi.stubEnv("OPENROUTER_API_KEY", ""); vi.stubEnv("ANTHROPIC_API_KEY", "test"); vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "test"); vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://test.supabase.co");
+  vi.stubEnv("AI_PROVIDERS", "gemini"); vi.stubEnv("GEMINI_API_KEY", "test"); vi.stubEnv("OPENROUTER_API_KEY", "");
+  vi.stubGlobal("fetch", async () => {
+    const r = await mocks.create();
+    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: r.content.map((b: { text: string }) => b.text).join("") }] } }] }), { status: 200 });
+  });
+  vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "test"); vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://test.supabase.co");
   mocks.rpc.mockResolvedValue({ data: "reservation", error: null }); mocks.download.mockResolvedValue({ data: new Blob(["test"], { type: "image/jpeg" }) });
   mocks.create.mockResolvedValue({ content: [{ type: "text", text: JSON.stringify({ title: "Товар", description_ru: "Описание", description_kz: "Сипаттама", category: "Торты" }) }] });
   vi.stubEnv("AI_GLOBAL_DAILY_LIMIT", undefined);
@@ -20,10 +24,11 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
   vi.clearAllMocks();
 });
-it("без ключа возвращает понятный 503", async () => { vi.stubEnv("ANTHROPIC_API_KEY", ""); expect((await POST(request())).status).toBe(503); });
-it("вызывает подменённый Anthropic и возвращает карточку", async () => { const response = await POST(request()); expect(response.status).toBe(200); expect((await response.json()).card.title).toBe("Товар"); });
+it("без ключа возвращает понятный 503", async () => { vi.stubEnv("GEMINI_API_KEY", ""); expect((await POST(request())).status).toBe(503); });
+it("вызывает подменённый Gemini и возвращает карточку", async () => { const response = await POST(request()); expect(response.status).toBe(200); expect((await response.json()).card.title).toBe("Товар"); });
 it.each(["https://evil.test/a.jpg", url.replace("owner", "other"), url.replace("a.jpg", "../other/a.jpg"), 123])("отклоняет чужое/некорректное фото %s", async (value) => expect((await POST(request(value))).status).toBe(400));
 it("проверяет существование, тип и размер файла", async () => {
   for (const data of [null, new Blob(["x"], { type: "image/svg+xml" }), new Blob([new Uint8Array(6*1024*1024)], { type: "image/jpeg" })]) {

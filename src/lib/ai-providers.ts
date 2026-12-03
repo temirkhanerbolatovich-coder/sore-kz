@@ -1,9 +1,8 @@
-import Anthropic from "@anthropic-ai/sdk";
 import { buildSystemPrompt, kzUsable, parseCard, type AiCard } from "@/lib/ai-card";
 
 /**
  * Цепочка ИИ-провайдеров для карточки товара по фото. Порядок задаёт AI_PROVIDERS
- * (по умолчанию: gemini → openrouter → anthropic). Провайдер без ключа пропускается,
+ * (по умолчанию: gemini → openrouter; платных провайдеров в цепочке нет). Провайдер без ключа пропускается,
  * при ошибке, лимите (429) или нечитаемом ответе берётся следующий.
  *
  * Бесплатные варианты (проверено 16.11.2026):
@@ -101,39 +100,11 @@ function openRouterSteps(): Step[] {
   }));
 }
 
-function anthropicSteps(): Step[] {
-  const key = process.env.ANTHROPIC_API_KEY;
-  if (!key) return [];
-  return [
-    {
-      label: "anthropic",
-      run: async (img, timeoutMs, task) => {
-        const client = new Anthropic({ apiKey: key, timeout: timeoutMs, maxRetries: 0 });
-        const message = await client.messages.create({
-          model: process.env.AI_MODEL ?? "claude-sonnet-5-5",
-          max_tokens: task.maxTokens,
-          system: task.system,
-          messages: [
-            {
-              role: "user",
-              content: [
-                { type: "image", source: { type: "base64", media_type: img.mime as "image/jpeg" | "image/png" | "image/webp", data: img.base64 } },
-                { type: "text", text: task.prompt },
-              ],
-            },
-          ],
-        });
-        return message.content.map((b) => (b.type === "text" ? b.text : "")).join("");
-      },
-    },
-  ];
-}
-
-const BUILDERS: Record<string, () => Step[]> = { gemini: geminiSteps, openrouter: openRouterSteps, anthropic: anthropicSteps };
+const BUILDERS: Record<string, () => Step[]> = { gemini: geminiSteps, openrouter: openRouterSteps };
 
 /** Шаги цепочки в порядке приоритета; пусто, если не задан ни один ключ. */
 export function aiSteps(): Step[] {
-  return list(process.env.AI_PROVIDERS, "gemini,openrouter,anthropic").flatMap((id) => BUILDERS[id]?.() ?? []);
+  return list(process.env.AI_PROVIDERS, "gemini,openrouter").flatMap((id) => BUILDERS[id]?.() ?? []);
 }
 
 export const aiConfigured = () => aiSteps().length > 0;

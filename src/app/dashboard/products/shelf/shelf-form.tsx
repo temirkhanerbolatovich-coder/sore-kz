@@ -2,6 +2,7 @@
 
 import { useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
+import { Spinner } from "@/components/spinner";
 import { useStatefulAction } from "@/lib/use-stateful-action";
 import { createClient } from "@/lib/supabase/client";
 import { uploadProductPhoto } from "@/lib/image";
@@ -371,8 +372,8 @@ export function ShelfForm({ slots }: { slots: number }) {
       <div className="sticky bottom-0 flex flex-col gap-2 border-t border-line bg-surface p-5">
         {phase === "drafts" && (
           <>
-            <button type="submit" disabled={saving || invalid} className="btn-accent h-14 w-full text-lg disabled:opacity-60">
-              {saving ? tr("Публикуем…", "Жарияланып жатыр…") : `${tr("Опубликовать выбранные", "Таңдалғандарды жариялау")} (${selectedCount})`}
+            <button type="submit" disabled={saving || invalid} className="btn-accent inline-flex h-14 w-full items-center justify-center gap-2 text-lg disabled:opacity-60">
+              {saving && <Spinner />}{saving ? tr("Публикуем…", "Жарияланып жатыр…") : `${tr("Опубликовать выбранные", "Таңдалғандарды жариялау")} (${selectedCount})`}
             </button>
             {invalid && selectedCount > 0 && (
               <p className="text-center text-caption text-muted">{tr("Укажите название у каждого выбранного товара и цену там, где выбрана «Точная».", "Әрбір таңдалған тауарға атау, ал «Нақты» таңдалған жерге баға көрсетіңіз.")}</p>

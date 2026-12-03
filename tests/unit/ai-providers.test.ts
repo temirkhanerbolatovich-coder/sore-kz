@@ -14,7 +14,6 @@ beforeEach(() => {
   vi.stubEnv("GEMINI_MODELS", "");
   vi.stubEnv("OPENROUTER_API_KEY", "or-key");
   vi.stubEnv("OPENROUTER_MODELS", "");
-  vi.stubEnv("ANTHROPIC_API_KEY", "");
 });
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 

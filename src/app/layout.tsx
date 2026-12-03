@@ -3,10 +3,13 @@ import "@fontsource/onest/400.css";
 import "@fontsource/onest/600.css";
 import "@fontsource/onest/700.css";
 import "@fontsource/onest/800.css";
+import { Suspense } from "react";
 import Script from "next/script";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { ThemeInitializer } from "@/components/theme-toggle";
+import { ConfirmProvider } from "@/components/confirm-dialog";
+import { NavProgress } from "@/components/nav-progress";
 import "./globals.css";
 import "./motion.css";
 
@@ -59,7 +62,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         <a href="#main-content" className="skip-link"><span lang="ru">К содержимому</span><span lang="kk">Негізгі мазмұнға өту</span></a>
         <ThemeInitializer />
-        {children}
+        <Suspense fallback={null}><NavProgress /></Suspense>
+        <ConfirmProvider>{children}</ConfirmProvider>
         {/* Umami Cloud: без cookie, уважает Do Not Track, считает только боевой домен. Включается переменной NEXT_PUBLIC_UMAMI_ID. */}
         {UMAMI_ID && (
           <Script

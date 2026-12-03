@@ -3,12 +3,14 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTr } from "@/components/ui-lang";
+import { useConfirm } from "@/components/confirm-dialog";
 import { startTelegramLink, unlinkTelegram } from "./telegram-actions";
 
 /** Подключение Telegram: заказы приходят сообщением в чат с ботом. */
 export function TelegramCard({ linked }: { linked: boolean }) {
   const router = useRouter();
   const tr = useTr();
+  const confirm = useConfirm();
   const [url, setUrl] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -30,7 +32,14 @@ export function TelegramCard({ linked }: { linked: boolean }) {
   }
 
   async function disconnect() {
-    if (!window.confirm(tr("Отключить уведомления в Telegram? Заказы по-прежнему будут в разделе «Заказы».", "Telegram хабарландыруларын өшіру керек пе? Тапсырыстар «Тапсырыстар» бөлімінде қалады."))) return;
+    const ok = await confirm({
+      title: tr("Отключить уведомления в Telegram?", "Telegram хабарландыруларын өшіру керек пе?"),
+      text: tr("Заказы по-прежнему будут в разделе «Заказы».", "Тапсырыстар «Тапсырыстар» бөлімінде қалады."),
+      confirmLabel: tr("Отключить", "Өшіру"),
+      cancelLabel: tr("Отмена", "Бас тарту"),
+      danger: true,
+    });
+    if (!ok) return;
     setBusy(true);
     const r = await unlinkTelegram();
     setBusy(false);

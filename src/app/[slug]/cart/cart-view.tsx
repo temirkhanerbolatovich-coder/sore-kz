@@ -16,6 +16,7 @@ import { BackIcon, CheckIcon, WhatsAppIcon } from "@/components/icons";
 import { Toast } from "@/components/ui/toast";
 import { TelegramContact } from "@/components/telegram-contact";
 import { FocusAlert } from "@/components/focus-alert";
+import { useConfirm } from "@/components/confirm-dialog";
 
 const MIN_ORDER_FORM_AGE_MS = 2000;
 // После перехода в WhatsApp покупатель часто жмёт «Назад»: тогда показываем номер заказа, а не пустую корзину.
@@ -40,6 +41,7 @@ type ShopInfo = { id: string; slug: string; name: string; whatsapp: string; tele
 export function CartView({ shop, lang, products }: { shop: ShopInfo; lang: Lang; products: Product[] }) {
   const booking = Boolean(shop.booking);
   const t = tFor(lang, booking);
+  const confirm = useConfirm();
   const [notice, setNotice] = useState(false);
   const hydrated = useHydrated();
   const lines = useShopLines(shop.slug);
@@ -302,7 +304,10 @@ export function CartView({ shop, lang, products }: { shop: ShopInfo; lang: Lang;
           </ul>
           <button
             type="button"
-            onClick={() => { if (window.confirm(t.clearConfirm)) { setRemoved(lines); clear(); forgetLastOrder(); } }}
+            onClick={async () => {
+              const ok = await confirm({ title: t.clearConfirm, confirmLabel: lang === "kz" ? "Иә, алып тастау" : "Да, убрать", cancelLabel: lang === "kz" ? "Бас тарту" : "Отмена", danger: true });
+              if (ok) { setRemoved(lines); clear(); forgetLastOrder(); }
+            }}
             className="min-h-11 self-start text-sm font-semibold text-muted underline"
           >
             {t.clearCart}

@@ -10,7 +10,6 @@ const mocks = vi.hoisted(() => ({
   release: vi.fn(),
   user: { id: "owner" } as { id: string } | null,
 }));
-vi.mock("@anthropic-ai/sdk", () => ({ default: class { messages = { create: mocks.create }; } }));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
     auth: { getUser: async () => ({ data: { user: mocks.user } }) },
@@ -41,8 +40,12 @@ const juice = { title: "Сок", description_ru: "Пакет.", description_kz: 
 
 beforeEach(async () => {
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://test.supabase.co");
-  vi.stubEnv("AI_PROVIDERS", "anthropic");
-  vi.stubEnv("ANTHROPIC_API_KEY", "test");
+  vi.stubEnv("AI_PROVIDERS", "gemini");
+  vi.stubEnv("GEMINI_API_KEY", "test");
+  vi.stubGlobal("fetch", async () => {
+    const r = await mocks.create();
+    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: r.content.map((b: { text: string }) => b.text).join("") }] } }] }), { status: 200 });
+  });
   vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "test");
   mocks.user = { id: "owner" };
   const jpeg = await sharp({ create: { width: 400, height: 300, channels: 3, background: { r: 30, g: 90, b: 160 } } }).jpeg().toBuffer();
@@ -54,6 +57,7 @@ beforeEach(async () => {
 });
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
   vi.clearAllMocks();
 });
 
@@ -61,7 +65,7 @@ it("без входа — 401, без ключа ИИ — 503, ничего не
   mocks.user = null;
   expect((await POST(request())).status).toBe(401);
   mocks.user = { id: "owner" };
-  vi.stubEnv("ANTHROPIC_API_KEY", "");
+  vi.stubEnv("GEMINI_API_KEY", "");
   expect((await POST(request())).status).toBe(503);
   expect(mocks.rpc).not.toHaveBeenCalled();
 });

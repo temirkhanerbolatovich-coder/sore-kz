@@ -15,6 +15,7 @@ import { BackLink } from "@/components/back-link";
 import { BackIcon, CheckIcon, WhatsAppIcon } from "@/components/icons";
 import { Toast } from "@/components/ui/toast";
 import { TelegramContact } from "@/components/telegram-contact";
+import { FocusAlert } from "@/components/focus-alert";
 
 const MIN_ORDER_FORM_AGE_MS = 2000;
 // После перехода в WhatsApp покупатель часто жмёт «Назад»: тогда показываем номер заказа, а не пустую корзину.
@@ -381,9 +382,7 @@ export function CartView({ shop, lang, products }: { shop: ShopInfo; lang: Lang;
           </div>
 
           {error && (
-            <p role="alert" tabIndex={-1} ref={(node) => node?.focus()} className="text-sm font-semibold text-accent-dark">
-              {error}
-            </p>
+            <FocusAlert className="text-sm font-semibold text-accent-dark" message={error} />
           )}
         </div>
 

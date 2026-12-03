@@ -33,17 +33,28 @@ export const viewport: Viewport = {
 };
 
 /**
+ * Netlify вставляет первым узлом <head> HTML-комментарий («This site is hosted on Netlify…»). React его не ждёт:
+ * гидратация падает с ошибкой #418, и вся страница перерисовывается в браузере заново. Скрипт ниже выполняется
+ * при разборе <head>, задолго до гидратации, и убирает из <head> комментарии и пустые текстовые узлы (перевод строки
+ * перед комментарием). Своих таких узлов в <head> React не ставит, поэтому удаляются только чужие.
+ */
+const STRIP_HOST_COMMENTS = `try{var h=document.head,n=h&&h.firstChild;while(n){var x=n.nextSibling;if(n.nodeType===8||(n.nodeType===3&&!/\\S/.test(n.nodeValue)))h.removeChild(n);n=x;}}catch(e){}`;
+
+/**
  * Тема выставляется до первой отрисовки, чтобы не было вспышки светлой темы у тех, кто выбрал тёмную.
  * Выбор пользователя (кнопка-переключатель) хранится в localStorage, без него действует тема системы.
  */
-const THEME_BOOT_SCRIPT = `(function(){try{var s=localStorage.getItem("sore-theme");var d=s?s==="dark":matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.dataset.theme=d?"dark":"light";}catch(e){document.documentElement.dataset.theme="light";}})();`;
+const THEME_BOOT_SCRIPT = `(function(){try{var s=localStorage.getItem("sore-theme");var d=s?s==="dark":matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.dataset.theme=d?"dark":"light";}catch(e){document.documentElement.dataset.theme="light";}${STRIP_HOST_COMMENTS}})();`;
+
+/** Цвет акцента («шаблон» из панели «Оформление») тоже до первой отрисовки. Без выбора — терракота. */
+const ACCENT_BOOT_SCRIPT = `(function(){try{var a=localStorage.getItem("sore-accent");if(a==="turquoise"||a==="tianshan"||a==="altai")document.documentElement.dataset.accent=a;}catch(e){}})();`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     // suppressHydrationWarning: атрибут data-theme ставит скрипт до React, это ожидаемое расхождение.
     <html lang="ru" className="h-full antialiased" data-theme="light" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT + ACCENT_BOOT_SCRIPT }} />
       </head>
       <body className="min-h-full flex flex-col">
         <a href="#main-content" className="skip-link"><span lang="ru">К содержимому</span><span lang="kk">Негізгі мазмұнға өту</span></a>

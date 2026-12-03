@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { mailProvider } from "@/lib/mail-provider";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -11,37 +11,45 @@ const EMAIL_CODE = process.env.NEXT_PUBLIC_EMAIL_CODE === "1";
 /** Кнопка Google: включайте (=1), когда провайдер настроен в Supabase (см. docs/DEPLOY.md). */
 const GOOGLE_LOGIN = process.env.NEXT_PUBLIC_GOOGLE_LOGIN === "1";
 
+/** Сообщение на двух языках: переводится при отрисовке, поэтому смена RU/KZ меняет и его. */
+type Msg = readonly [ru: string, kz: string];
+
 export function LoginForm({ failed }: { failed: boolean }) {
   const tr = useTr();
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">(
     failed ? "error" : "idle",
   );
-  const [message, setMessage] = useState(
-    failed ? tr("Ссылка устарела или уже использована. Запросите новую.", "Сілтеменің мерзімі өтті немесе ол қолданылған. Жаңасын сұраңыз.") : "",
+  const [message, setMessage] = useState<Msg | null>(
+    failed ? ["Ссылка устарела или уже использована. Запросите новую.", "Сілтеменің мерзімі өтті немесе ол қолданылған. Жаңасын сұраңыз."] : null,
   );
+  // Фокус на новое сообщение один раз, а не при каждой перерисовке (иначе ввод почты прерывался после первой буквы).
+  const messageRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (message) messageRef.current?.focus();
+  }, [message]);
 
   const router = useRouter();
   const [cooldown, setCooldown] = useState(0);
   const [code, setCode] = useState("");
-  const [codeError, setCodeError] = useState("");
+  const [codeError, setCodeError] = useState<Msg | null>(null);
   const [verifying, setVerifying] = useState(false);
 
   async function onCode(e: React.FormEvent) {
     e.preventDefault();
-    setCodeError("");
+    setCodeError(null);
     setVerifying(true);
     try {
       const { error } = await createClient().auth.verifyOtp({ email: email.trim(), token: code.trim(), type: "email" });
       if (error) {
-        setCodeError(tr("Код не подошёл или устарел. Проверьте письмо или отправьте новый.", "Код сәйкес келмеді немесе ескірді. Хатты тексеріңіз немесе жаңасын сұраңыз."));
+        setCodeError(["Код не подошёл или устарел. Проверьте письмо или отправьте новый.", "Код сәйкес келмеді немесе ескірді. Хатты тексеріңіз немесе жаңасын сұраңыз."]);
         setVerifying(false);
         return;
       }
       router.push("/dashboard");
       router.refresh();
     } catch {
-      setCodeError(tr("Не удалось связаться с сервером. Повторите попытку.", "Серверге қосылу мүмкін болмады. Қайталап көріңіз."));
+      setCodeError(["Не удалось связаться с сервером. Повторите попытку.", "Серверге қосылу мүмкін болмады. Қайталап көріңіз."]);
       setVerifying(false);
     }
   }
@@ -54,7 +62,7 @@ export function LoginForm({ failed }: { failed: boolean }) {
   async function onSubmit(e?: React.FormEvent) {
     e?.preventDefault();
     setStatus("sending");
-    setMessage("");
+    setMessage(null);
     try {
     const supabase = createClient();
     const { error } = await supabase.auth.signInWithOtp({
@@ -63,14 +71,14 @@ export function LoginForm({ failed }: { failed: boolean }) {
     });
     if (error) {
       setStatus("error");
-      setMessage(tr("Не удалось отправить письмо. Проверьте адрес и попробуйте ещё раз.", "Хатты жіберу мүмкін болмады. Мекенжайды тексеріп, қайталап көріңіз."));
+      setMessage(["Не удалось отправить письмо. Проверьте адрес и попробуйте ещё раз.", "Хатты жіберу мүмкін болмады. Мекенжайды тексеріп, қайталап көріңіз."]);
     } else {
       setStatus("sent");
       setCooldown(60);
     }
     } catch {
       setStatus("error");
-      setMessage(tr("Не удалось связаться с сервером. Проверьте соединение и повторите попытку.", "Серверге қосылу мүмкін болмады. Байланысты тексеріп, қайталап көріңіз."));
+      setMessage(["Не удалось связаться с сервером. Проверьте соединение и повторите попытку.", "Серверге қосылу мүмкін болмады. Байланысты тексеріп, қайталап көріңіз."]);
     }
   }
 
@@ -111,7 +119,7 @@ export function LoginForm({ failed }: { failed: boolean }) {
           </div>
           {codeError && (
             <p role="alert" className="text-sm font-semibold text-accent-dark">
-              {codeError}
+              {tr(...codeError)}
             </p>
           )}
         </form>
@@ -165,8 +173,8 @@ export function LoginForm({ failed }: { failed: boolean }) {
         />
       </div>
       {message && (
-        <p role="alert" tabIndex={-1} ref={(node) => node?.focus()} className="text-sm font-semibold text-accent-dark">
-          {message}
+        <p role="alert" tabIndex={-1} ref={messageRef} className="text-sm font-semibold text-accent-dark">
+          {tr(...message)}
         </p>
       )}
       <button type="submit" disabled={status === "sending"} className="btn-accent h-14 text-lg disabled:opacity-60">

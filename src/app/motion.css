@@ -163,6 +163,18 @@
 
 /* ---------- View Transitions: фото витрины плавно становится фото карточки ---------- */
 ::view-transition-group(*) { animation-duration: 300ms; animation-timing-function: var(--ease-key); }
+
+/* ---------- Смена темы и акцента: новый вид раскрывается кругом от места нажатия (как на AirMap) ----------
+   Класс theme-reveal висит на <html> только во время этой смены, поэтому переходы между страницами не задеты. */
+:root.theme-reveal::view-transition-old(root),
+:root.theme-reveal::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+:root.theme-reveal::view-transition-new(root) {
+  clip-path: circle(0 at var(--vt-x, 50%) var(--vt-y, 0));
+  animation: theme-reveal 0.8s cubic-bezier(0.45, 0, 0.2, 1) forwards;
+}
+@keyframes theme-reveal {
+  to { clip-path: circle(150vmax at var(--vt-x, 50%) var(--vt-y, 0)); }
+}
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
   ::view-transition-old(*),

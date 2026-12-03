@@ -77,10 +77,21 @@
   color-scheme: dark;
 }
 
+/* Шаблоны акцента (выбор в «Оформлении», data-accent ставит скрипт в layout.tsx). Без атрибута — терракота.
+   Каждый шаблон задан для светлой и тёмной темы; контраст текста акцентом на фоне не ниже 4.5:1. */
+:root[data-accent="turquoise"] { --accent: #0e7c6e; --accent-dark: #0a5f54; --accent-soft: #dcf1ec; --on-accent: #ffffff; }
+:root[data-accent="turquoise"][data-theme="dark"] { --accent: #3fd0b9; --accent-dark: #8fe6d6; --accent-soft: #123a33; --on-accent: #06201b; }
+:root[data-accent="tianshan"] { --accent: #2f62c8; --accent-dark: #234b9e; --accent-soft: #e1eafb; --on-accent: #ffffff; }
+:root[data-accent="tianshan"][data-theme="dark"] { --accent: #7aa7ff; --accent-dark: #b3cbff; --accent-soft: #172846; --on-accent: #0a1630; }
+:root[data-accent="altai"] { --accent: #2e7a46; --accent-dark: #215c34; --accent-soft: #dff0e3; --on-accent: #ffffff; }
+:root[data-accent="altai"][data-theme="dark"] { --accent: #6fcf8c; --accent-dark: #a6e4b8; --accent-soft: #15301e; --on-accent: #08200f; }
+
 /* Печать (плакат с QR): всегда светлая палитра, даже если на экране включена тёмная тема. */
 @media print {
   :root,
-  :root[data-theme="dark"] {
+  :root[data-theme="dark"],
+  :root[data-accent],
+  :root[data-accent][data-theme="dark"] {
     --cream: #ffffff;
     --surface: #ffffff;
     --ink: #2b2118;
@@ -192,3 +203,139 @@ button:disabled { cursor: wait; opacity: .6; }
 .input[type="date"] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; max-width: 100%; line-height: 3rem; }
 .input[type="date"]::-webkit-date-and-time-value { text-align: left; }
 button:disabled { opacity: 1; color: var(--muted); background: var(--surface); }
+/* Плашка Netlify «Powered by Netlify» (бесплатный тариф) на телефоне закрывала нижнюю панель корзины и сумму. */
+#nl-badge-frame { display: none !important; }
+
+/* ---------- Панель «Оформление» (components/theme-toggle.tsx) ---------- */
+.appearance-panel {
+  position: absolute; right: 0; top: calc(100% + .5rem); z-index: 60;
+  display: flex; flex-direction: column; gap: 1rem; width: min(18rem, calc(100vw - 2rem));
+  padding: 1rem; border: 1px solid var(--line); border-radius: var(--radius-card);
+  background: var(--surface); color: var(--ink); box-shadow: var(--shadow-modal);
+}
+/* Телефон: кнопка бывает в середине шапки, панель шириной 18rem уходила бы за край. */
+@media (max-width: 40rem) {
+  .appearance-panel { position: fixed; top: var(--panel-top, 4rem); left: 1rem; right: 1rem; width: auto; }
+}
+.appearance-option {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3rem;
+  min-height: 3.25rem; padding: .4rem .3rem; border: 1.5px solid var(--line); border-radius: var(--radius-control);
+  font-size: .8125rem; font-weight: 600; line-height: 1.15; text-align: center; color: var(--muted);
+}
+.appearance-option-row { flex-direction: row; justify-content: flex-start; gap: .55rem; min-height: 2.75rem; padding-inline: .7rem; }
+.appearance-option:hover { color: var(--ink); }
+.appearance-option[aria-checked="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--ink); }
+.appearance-option .icon { width: 1.1rem; height: 1.1rem; }
+.appearance-system { width: 1.1rem; height: 1.1rem; border-radius: 999px; border: 2px solid currentColor; background: linear-gradient(90deg, currentColor 50%, transparent 50%); }
+.appearance-swatch { width: 1rem; height: 1rem; flex: none; border-radius: 999px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .12); }
+.appearance-swatch[data-swatch="terracotta"] { background: #c73e1d; }
+.appearance-swatch[data-swatch="turquoise"] { background: #0e7c6e; }
+.appearance-swatch[data-swatch="tianshan"] { background: #2f62c8; }
+.appearance-swatch[data-swatch="altai"] { background: #2e7a46; }
+:root[data-theme="dark"] .appearance-swatch[data-swatch="terracotta"] { background: #ea6542; }
+:root[data-theme="dark"] .appearance-swatch[data-swatch="turquoise"] { background: #3fd0b9; }
+:root[data-theme="dark"] .appearance-swatch[data-swatch="tianshan"] { background: #7aa7ff; }
+:root[data-theme="dark"] .appearance-swatch[data-swatch="altai"] { background: #6fcf8c; }
+
+/* ---------- Первый экран: 3D-полка и витрина на телефоне (components/hero-showcase.tsx) ----------
+   Сцена 450×380 px, на узком экране уменьшается целиком через --k. Цвета дерева и товаров — токены ниже. */
+:root {
+  --h3d-wood: #d9a877; --h3d-wood-top: #ecc79e; --h3d-wood-side: #b9834f; --h3d-back: #f3dcc0;
+  --h3d-p1: var(--accent); --h3d-p2: #e2b33c; --h3d-p3: #3f8f8a; --h3d-p4: #c86b4a; --h3d-p5: #7d5ba6;
+  --h3d-label: #fff8f0; --h3d-ink: #2b2118; --h3d-ribbon: var(--accent-dark); --h3d-phone: #1d1712;
+}
+:root[data-theme="dark"] {
+  --h3d-wood: #6b4a31; --h3d-wood-top: #87613f; --h3d-wood-side: #4f3522; --h3d-back: #2b2018;
+  --h3d-p2: #d9a531; --h3d-p3: #4fa9a2; --h3d-p4: #d47b59; --h3d-p5: #9479c2;
+  --h3d-label: #f6ece1; --h3d-ink: #120c08; --h3d-ribbon: var(--accent-dark); --h3d-phone: #0d0906;
+}
+.h3d { --k: 1; --px: 0; --py: 0; position: relative; width: calc(450px * var(--k)); height: calc(380px * var(--k)); max-width: 100%; margin-inline: auto; flex: none; }
+@media (max-width: 30rem) { .h3d { --k: .72; } }
+.h3d-stage { position: absolute; left: 0; top: 0; width: 450px; height: 380px; transform: scale(var(--k)); transform-origin: top left; perspective: 1100px; }
+.h3d-stage, .h3d-sway, .h3d-scene, .h3d-shelf, .h3d-board, .h3d-item { transform-style: preserve-3d; }
+.h3d-sway { position: absolute; inset: 0; animation: h3d-sway 9s ease-in-out infinite alternate; }
+.h3d-scene {
+  position: absolute; inset: 0;
+  transform: rotateX(calc(8deg - var(--py) * 5deg)) rotateY(calc(-16deg + var(--px) * 10deg));
+  transition: transform .45s var(--ease-key);
+}
+@keyframes h3d-sway { from { transform: rotateY(-3deg); } to { transform: rotateY(3deg); } }
+
+/* Полка: ширина 230, высота 280, глубина 72. */
+.h3d-shelf { position: absolute; left: 4px; top: 52px; width: 230px; height: 280px; }
+.h3d-back { position: absolute; inset: 0; transform: translateZ(-72px); background: var(--h3d-back); border-radius: 4px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .06); }
+.h3d-side { position: absolute; top: 0; width: 72px; height: 290px; background: var(--h3d-wood-side); transform-origin: left center; transform: rotateY(90deg); }
+.h3d-side-l { left: 0; }
+.h3d-side-r { left: 230px; }
+.h3d-board { position: absolute; left: 0; width: 230px; top: calc(var(--row) * 140px); height: 0; }
+.h3d-board-top { position: absolute; left: 0; top: 0; width: 230px; height: 72px; background: var(--h3d-wood-top); transform-origin: top center; transform: rotateX(-90deg); }
+.h3d-board-edge { position: absolute; left: -4px; top: 0; width: 238px; height: 10px; background: var(--h3d-wood); border-radius: 2px; box-shadow: 0 2px 0 rgb(0 0 0 / .12); }
+
+/* Товары стоят посередине глубины полки. */
+.h3d-item {
+  position: absolute; width: 60px; height: 74px; display: flex; align-items: flex-end; justify-content: center;
+  left: calc(16px + var(--col) * 72px); top: calc((var(--row) + 1) * 140px - 74px);
+  transform: translateZ(-34px);
+}
+.h3d-item svg { width: 100%; height: auto; max-height: 100%; filter: drop-shadow(0 3px 2px rgb(0 0 0 / .18)); }
+.h3d-item-bowls svg, .h3d-item-box svg { width: 92%; }
+.h3d-item-bottle svg { width: 62%; }
+.h3d-item-vase svg { width: 72%; }
+.h3d-frame {
+  position: absolute; inset: -5px -4px -3px; border: 2px dashed var(--accent); border-radius: 10px;
+  opacity: 0; transform: translateZ(8px) scale(1.15);
+  animation: h3d-scan 7s var(--ease-key) infinite; animation-delay: calc(var(--i) * .45s);
+}
+.h3d-frame b {
+  position: absolute; left: -9px; top: -9px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 999px;
+  background: var(--accent); color: var(--on-accent); font-size: 11px; font-weight: 800;
+}
+@keyframes h3d-scan {
+  0% { opacity: 0; transform: translateZ(8px) scale(1.15); }
+  6%, 72% { opacity: 1; transform: translateZ(8px) scale(1); }
+  82%, 100% { opacity: 0; transform: translateZ(8px) scale(1); }
+}
+
+/* Подпись «ИИ нашёл…» висит перед полкой. */
+.h3d-chip {
+  position: absolute; left: 14px; top: 8px; display: flex; align-items: center; gap: 8px; white-space: nowrap;
+  padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink);
+  font-size: 13px; font-weight: 700; box-shadow: var(--shadow-panel); transform: translateZ(56px);
+}
+.h3d-spark { width: 10px; height: 10px; border-radius: 999px; background: var(--accent); animation: h3d-pulse 1.6s ease-in-out infinite; }
+@keyframes h3d-pulse { 50% { transform: scale(1.5); opacity: .55; } }
+
+/* Телефон с витриной. */
+.h3d-phone {
+  position: absolute; left: 286px; top: 100px; width: 158px; height: 268px; padding: 7px; border-radius: 28px;
+  background: var(--h3d-phone); box-shadow: 0 24px 48px rgb(0 0 0 / .28); transform: translateZ(70px) rotateY(8deg);
+}
+.h3d-screen { display: flex; flex-direction: column; gap: 7px; height: 100%; padding: 10px 8px 8px; border-radius: 22px; background: var(--cream); overflow: hidden; }
+.h3d-screen-head { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; }
+.h3d-avatar { width: 18px; height: 18px; flex: none; border-radius: 999px; background: var(--accent-soft); box-shadow: inset 0 0 0 3px var(--accent); }
+.h3d-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; flex: 1; }
+.h3d-tile {
+  display: flex; flex-direction: column; gap: 3px; padding: 5px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface);
+  opacity: 0; transform: translateY(6px) scale(.92);
+  animation: h3d-tile 7s var(--ease-key) infinite; animation-delay: calc(.9s + var(--i) * .35s);
+}
+.h3d-tile-art { display: grid; place-items: center; height: 46px; border-radius: 7px; background: var(--accent-soft); }
+.h3d-tile-art svg { width: 30px; height: 36px; }
+.h3d-line { height: 4px; width: 80%; border-radius: 4px; background: var(--line); }
+.h3d-price { font-size: 9.5px; font-weight: 800; color: var(--ink); white-space: nowrap; }
+@keyframes h3d-tile {
+  0%, 2% { opacity: 0; transform: translateY(6px) scale(.92); }
+  8%, 88% { opacity: 1; transform: none; }
+  96%, 100% { opacity: 0; transform: translateY(6px) scale(.92); }
+}
+.h3d-cart {
+  display: grid; place-items: center; height: 28px; border-radius: 10px; background: var(--accent); color: var(--on-accent);
+  font-size: 11px; font-weight: 800; white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .h3d-sway, .h3d-spark { animation: none; }
+  .h3d-scene { transition: none; }
+  .h3d-frame { animation: none; opacity: 1; transform: translateZ(8px); }
+  .h3d-tile { animation: none; opacity: 1; transform: none; }
+}

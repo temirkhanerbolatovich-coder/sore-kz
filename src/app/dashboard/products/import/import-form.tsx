@@ -7,6 +7,7 @@ import { toCsv } from "@/lib/csv-export";
 import { CheckIcon, DownloadIcon, FileIcon, UploadIcon } from "@/components/icons";
 import { useTr, useUiLang } from "@/components/ui-lang";
 import { FocusAlert } from "@/components/focus-alert";
+import { Spinner } from "@/components/spinner";
 
 type Report = { row: number; message: string };
 type Result = { created: number; updated: number; skipped: number; total: number; report: Report[] };
@@ -159,8 +160,8 @@ export function ImportForm({ slots }: { slots: number }) {
 
       <div className="sticky bottom-0 flex flex-col gap-2 border-t border-line bg-surface p-5">
         {!result && (
-          <button type="submit" disabled={!file || busy || slots === 0} className="btn-accent h-14 w-full text-lg disabled:opacity-60">
-            {busy ? tr("Загружаем…", "Жүктелуде…") : tr("Загрузить прайс", "Прайсты жүктеу")}
+          <button type="submit" disabled={!file || busy || slots === 0} className="btn-accent inline-flex h-14 w-full items-center justify-center gap-2 text-lg disabled:opacity-60">
+            {busy && <Spinner />}{busy ? tr("Загружаем…", "Жүктелуде…") : tr("Загрузить прайс", "Прайсты жүктеу")}
           </button>
         )}
         {slots === 0 && !result && <p className="text-center text-caption text-muted">{tr("Лимит исчерпан: обновить существующие товары по артикулу можно, добавить новые нельзя.", "Шек таусылды: бар тауарларды артикул бойынша жаңартуға болады, жаңаларын қосуға болмайды.")}</p>}

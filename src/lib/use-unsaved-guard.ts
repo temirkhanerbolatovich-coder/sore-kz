@@ -1,13 +1,22 @@
 "use client";
 
 import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { useConfirm } from "@/components/confirm-dialog";
+import { useTr } from "@/components/ui-lang";
 
 /**
  * Защита от случайной потери введённых данных: пока dirty = true, переход по внутренним ссылкам
  * (в том числе «Назад» в шапке и нижнее меню) просит подтверждение, а закрытие вкладки или
  * обновление страницы вызывает системное предупреждение браузера.
  */
-export function useUnsavedGuard(dirty: boolean, message = "Изменения не сохранены. Уйти без сохранения?") {
+export function useUnsavedGuard(dirty: boolean, message?: string) {
+  const router = useRouter();
+  const confirm = useConfirm();
+  const tr = useTr();
+  const title = message ?? tr("Изменения не сохранены. Уйти без сохранения?", "Өзгерістер сақталмады. Сақтамай шығу керек пе?");
+  const stay = tr("Остаться", "Қалу");
+  const leave = tr("Уйти", "Шығу");
   useEffect(() => {
     if (!dirty) return;
 
@@ -21,10 +30,13 @@ export function useUnsavedGuard(dirty: boolean, message = "Изменения н
       const url = new URL(link.href, window.location.href);
       if (url.origin !== window.location.origin) return;
       if (url.pathname === window.location.pathname && url.search === window.location.search) return;
-      if (!window.confirm(message)) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
+      // Диалог асинхронный: переход отменяем сразу и выполняем сами, если человек выбрал «Уйти».
+      e.preventDefault();
+      e.stopPropagation();
+      window.dispatchEvent(new Event("sore:nav-cancel"));
+      void confirm({ title, confirmLabel: leave, cancelLabel: stay, danger: true }).then((ok) => {
+        if (ok) router.push(url.pathname + url.search + url.hash);
+      });
     };
 
     window.addEventListener("beforeunload", beforeUnload);
@@ -33,5 +45,5 @@ export function useUnsavedGuard(dirty: boolean, message = "Изменения н
       window.removeEventListener("beforeunload", beforeUnload);
       document.removeEventListener("click", onClick, true);
     };
-  }, [dirty, message]);
+  }, [dirty, title, stay, leave, confirm, router]);
 }

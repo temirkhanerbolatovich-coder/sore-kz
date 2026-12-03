@@ -15,6 +15,9 @@ import { ActionForm } from "@/components/action-form";
 import { AiIcon, BackIcon } from "@/components/icons";
 import { useTr } from "@/components/ui-lang";
 import { FocusAlert } from "@/components/focus-alert";
+import { Spinner } from "@/components/spinner";
+import { SubmitButton } from "@/components/submit-button";
+import { AiThinking } from "@/components/ai-thinking";
 
 const initial: ProductState = {};
 
@@ -187,6 +190,7 @@ export function ProductForm({ product, atLimit = false, proUrl = null, cap = FRE
                 <AiIcon size={18} />
                 {aiBusy ? tr("ИИ думает…", "ЖИ ойланып жатыр…") : tr("Заполнить с ИИ", "ЖИ-мен толтыру")}
               </button>
+              {aiBusy && <AiThinking phrases={[tr("ИИ смотрит на фото…", "ЖИ фотоға қарап жатыр…"), tr("Подбирает название и описание…", "Атауы мен сипаттамасын таңдап жатыр…"), tr("Почти готово…", "Дерлік дайын…")]} />}
               {!photoUrl && <p className="text-caption leading-snug text-muted">{tr("ИИ работает по фото: сначала добавьте его.", "ЖИ фото бойынша жұмыс істейді: алдымен оны қосыңыз.")}</p>}
             </div>
           </div>
@@ -390,21 +394,28 @@ export function ProductForm({ product, atLimit = false, proUrl = null, cap = FRE
           <Link href="/dashboard" className="btn-outline h-12 flex-none px-5">
             {tr("Отмена", "Бас тарту")}
           </Link>
-          <button type="submit" disabled={pending || uploading || aiBusy || atLimit} className="btn-accent h-12 min-w-0 flex-1 text-lg disabled:opacity-60">
-            {pending ? tr("Сохраняем…", "Сақталуда…") : tr("Сохранить товар", "Тауарды сақтау")}
+          <button type="submit" disabled={pending || uploading || aiBusy || atLimit} className="btn-accent inline-flex h-12 min-w-0 flex-1 items-center justify-center gap-2 text-lg disabled:opacity-60">
+            {pending && <Spinner />}{pending ? tr("Сохраняем…", "Сақталуда…") : tr("Сохранить товар", "Тауарды сақтау")}
           </button>
         </div>
       </form>
 
       {product && (
         <ActionForm
-          action={async (form) => { if (confirm(tr("Удалить товар? Это нельзя отменить.", "Тауарды жою керек пе? Мұны қайтару мүмкін емес."))) await deleteProduct(form); }}
+          action={deleteProduct}
+          confirm={{
+            title: tr("Удалить товар?", "Тауарды жою керек пе?"),
+            text: tr("Это нельзя отменить.", "Мұны қайтару мүмкін емес."),
+            confirmLabel: tr("Удалить", "Жою"),
+            cancelLabel: tr("Отмена", "Бас тарту"),
+            danger: true,
+          }}
           className="bg-surface px-5 pb-6"
         >
           <input type="hidden" name="id" value={product.id} />
-          <button type="submit" className="w-full py-2 text-body font-semibold text-accent-dark underline">
+          <SubmitButton pendingLabel={tr("Удаляем…", "Жойылуда…")} className="w-full py-2 text-body font-semibold text-accent-dark underline">
             {tr("Удалить товар", "Тауарды жою")}
-          </button>
+          </SubmitButton>
         </ActionForm>
       )}
     </div>

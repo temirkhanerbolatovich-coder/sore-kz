@@ -6,6 +6,7 @@ import { createShop, type OnboardingState } from "./actions";
 import { formatPhoneInput } from "@/lib/order";
 import { slugError, slugify } from "@/lib/slug";
 import { useTr, useUiLang } from "@/components/ui-lang";
+import { FocusAlert } from "@/components/focus-alert";
 
 const initial: OnboardingState = {};
 
@@ -112,9 +113,7 @@ export function OnboardingForm() {
       </div>
 
       {state.error && !state.field && (
-        <p role="alert" tabIndex={-1} ref={(node) => node?.focus()} className="text-sm font-semibold text-accent-dark">
-          {state.error}
-        </p>
+        <FocusAlert className="text-sm font-semibold text-accent-dark" message={state.error} />
       )}
 
       <button type="submit" disabled={pending} className="btn-accent h-14 text-lg disabled:opacity-60">

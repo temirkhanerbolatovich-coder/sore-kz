@@ -11,6 +11,7 @@ import { CopyLink } from "../copy-link";
 import { saveSettings } from "./actions";
 import { useUnsavedGuard } from "@/lib/use-unsaved-guard";
 import { useTr } from "@/components/ui-lang";
+import { FocusAlert } from "@/components/focus-alert";
 
 export function SettingsForm({ shop, url }: { shop: Shop; url: string }) {
   const tr = useTr();
@@ -84,7 +85,7 @@ export function SettingsForm({ shop, url }: { shop: Shop; url: string }) {
         <label htmlFor="avatar" className="btn-outline h-12 cursor-pointer has-[:disabled]:opacity-60">{uploading ? tr("Загружаем…", "Жүктелуде…") : avatar ? tr("Заменить фото магазина", "Дүкен фотосын ауыстыру") : tr("Выбрать фото магазина", "Дүкен фотосын таңдау")}</label>
         <p className="text-caption text-muted">{tr("JPG, PNG или WebP. Фото покажется на витрине в круге.", "JPG, PNG немесе WebP. Фото витринада шеңбер ішінде көрінеді.")}</p>
       </div>
-      {(error || state.error) && <p role="alert" tabIndex={-1} ref={(node) => node?.focus()} className="rounded-xl border border-line bg-accent-soft px-3.5 py-3 text-sm font-semibold text-accent-dark">{error || state.error}</p>}
+      {(error || state.error) && <FocusAlert className="rounded-xl border border-line bg-accent-soft px-3.5 py-3 text-sm font-semibold text-accent-dark" message={error || state.error || ""} />}
       <button className="btn-accent" disabled={pending || uploading}>{uploading ? tr("Загружаем…", "Жүктелуде…") : pending ? tr("Сохраняем…", "Сақталуда…") : tr("Сохранить настройки", "Баптауларды сақтау")}</button>
       {state.success && <p role="status" className="rounded-xl border border-ok-line bg-ok-bg px-3.5 py-3 text-sm font-semibold text-ok-ink">{state.success}</p>}
     </form>

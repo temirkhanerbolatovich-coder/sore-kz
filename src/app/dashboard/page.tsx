@@ -65,7 +65,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               {shop.city && <div className="text-sm text-muted">{shop.city}</div>}
             </div>
             <UiLangSwitch />
-            <ThemeToggle />
+            <ThemeToggle lang={lang} />
             <form action="/auth/signout" method="post">
               <button type="submit" className="min-h-11 min-w-11 px-1 text-sm font-semibold text-muted underline">
                 {tr(lang, "Выйти", "Шығу")}

@@ -1,5 +1,6 @@
 "use client";
 import { useState, useTransition } from "react";
+import { FocusAlert } from "@/components/focus-alert";
 
 /** Small mutations retain their errors beside the triggering control. */
 export function ActionForm({ action, children, className }: {
@@ -12,6 +13,6 @@ export function ActionForm({ action, children, className }: {
     try { await action(data); } catch { setError("Не удалось сохранить изменение. Попробуйте ещё раз."); }
   })}>
     <fieldset disabled={pending} className="min-w-0 disabled:opacity-60">{children}</fieldset>
-    {error && <p role="alert" tabIndex={-1} ref={(node) => node?.focus()} className="text-sm text-accent-dark">{error}</p>}
+    {error && <FocusAlert className="text-sm text-accent-dark" message={error} />}
   </form>;
 }

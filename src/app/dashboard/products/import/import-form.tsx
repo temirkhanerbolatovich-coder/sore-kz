@@ -6,6 +6,7 @@ import Link from "next/link";
 import { toCsv } from "@/lib/csv-export";
 import { CheckIcon, DownloadIcon, FileIcon, UploadIcon } from "@/components/icons";
 import { useTr, useUiLang } from "@/components/ui-lang";
+import { FocusAlert } from "@/components/focus-alert";
 
 type Report = { row: number; message: string };
 type Result = { created: number; updated: number; skipped: number; total: number; report: Report[] };
@@ -115,9 +116,7 @@ export function ImportForm({ slots }: { slots: number }) {
         )}
 
         {error && (
-          <p role="alert" tabIndex={-1} ref={(node) => node?.focus()} className="card border-accent p-4 text-body font-semibold text-accent-dark">
-            {error}
-          </p>
+          <FocusAlert className="card border-accent p-4 text-body font-semibold text-accent-dark" message={error} />
         )}
 
         {result && (

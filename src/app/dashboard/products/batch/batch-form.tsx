@@ -9,6 +9,7 @@ import { ownedPhotoPath, thumbPath } from "@/lib/photos";
 import { useUnsavedGuard } from "@/lib/use-unsaved-guard";
 import { saveBatch, type BatchState } from "./actions";
 import { useTr } from "@/components/ui-lang";
+import { FocusAlert } from "@/components/focus-alert";
 
 type Item = {
   id: string;
@@ -245,9 +246,7 @@ export function BatchForm({ slots, categories }: { slots: number; categories: st
         </ul>
 
         {state.error && (
-          <p role="alert" tabIndex={-1} ref={(node) => node?.focus()} className="text-sm font-semibold text-accent-dark">
-            {state.error}
-          </p>
+          <FocusAlert className="text-sm font-semibold text-accent-dark" message={state.error} />
         )}
       </div>
 

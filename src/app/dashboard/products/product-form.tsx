@@ -14,6 +14,7 @@ import { newVariantId, variantsOf } from "@/lib/variants";
 import { ActionForm } from "@/components/action-form";
 import { AiIcon, BackIcon } from "@/components/icons";
 import { useTr } from "@/components/ui-lang";
+import { FocusAlert } from "@/components/focus-alert";
 
 const initial: ProductState = {};
 
@@ -190,9 +191,7 @@ export function ProductForm({ product, atLimit = false, proUrl = null, cap = FRE
             </div>
           </div>
           {photoError && (
-            <p role="alert" tabIndex={-1} ref={(node) => node?.focus()} className="text-sm font-semibold text-accent-dark">
-              {photoError}
-            </p>
+            <FocusAlert className="text-sm font-semibold text-accent-dark" message={photoError} />
           )}
           {aiMessage && (
             <p
@@ -383,9 +382,7 @@ export function ProductForm({ product, atLimit = false, proUrl = null, cap = FRE
           </label>
 
           {state.error && (
-            <p role="alert" tabIndex={-1} ref={(node) => node?.focus()} className="text-sm font-semibold text-accent-dark">
-              {state.error}
-            </p>
+            <FocusAlert className="text-sm font-semibold text-accent-dark" message={state.error} />
           )}
         </div>
 

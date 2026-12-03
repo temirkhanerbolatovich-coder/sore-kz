@@ -13,16 +13,34 @@ test("переход к содержимому доступен с клавиа�
   await expect(page.locator("#main-content").getByRole("link", { name: "Создать магазин", exact: true })).toBeFocused();
 });
 
-test("тема сообщает состояние и сохраняет фокус", async ({ page }) => {
+test("оформление: панель открывается с клавиатуры, меняет тему и акцент, Escape возвращает фокус", async ({ page }) => {
   await page.goto("/");
-  const theme = page.getByRole("button", { name: "Светлая или тёмная тема" });
-  await theme.focus();
-  const before = await theme.getAttribute("aria-pressed");
+  await page.waitForLoadState("networkidle");
+  const button = page.getByRole("button", { name: "Оформление: тема и цвет" });
+  await button.focus();
   await page.keyboard.press("Space");
-  await expect(theme).toBeFocused();
-  await expect(theme).toHaveAttribute("aria-pressed", before === "true" ? "false" : "true");
-  const outline = await theme.evaluate((element) => getComputedStyle(element).outlineStyle);
+  await expect(button).toHaveAttribute("aria-expanded", "true");
+  const outline = await button.evaluate((element) => getComputedStyle(element).outlineStyle);
   expect(outline).not.toBe("none");
+
+  const dialog = page.getByRole("dialog", { name: "Оформление: тема и цвет" });
+  const target = (await page.evaluate(() => document.documentElement.dataset.theme)) === "dark" ? "Светлая" : "Тёмная";
+  await dialog.getByRole("radio", { name: target }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", target === "Тёмная" ? "dark" : "light");
+  await expect(dialog.getByRole("radio", { name: target })).toHaveAttribute("aria-checked", "true");
+
+  await dialog.getByRole("radio", { name: "Бирюза" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-accent", "turquoise");
+  expect(await page.evaluate(() => localStorage.getItem("sore-accent"))).toBe("turquoise");
+
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(button).toBeFocused();
+
+  // Выбор переживает перезагрузку: скрипт в <head> ставит его до первой отрисовки.
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-accent", "turquoise");
 });
 
 /** Проходим до выхода из документа и проверяем каждую видимую отметку фокуса. */

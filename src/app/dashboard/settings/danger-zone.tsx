@@ -3,6 +3,7 @@
 import { useActionState, useRef, useState } from "react";
 import { useTr } from "@/components/ui-lang";
 import { deleteAccount, type DeleteState } from "./account-actions";
+import { FocusAlert } from "@/components/focus-alert";
 
 const initial: DeleteState = {};
 
@@ -33,9 +34,7 @@ export function DangerZone({ slug }: { slug: string }) {
           </label>
           <input id="confirm-slug" name="confirm" autoComplete="off" required value={confirm} onChange={(e) => setConfirm(e.target.value)} className="input" />
           {state.error && (
-            <p role="alert" tabIndex={-1} ref={(node) => node?.focus()} className="text-sm font-semibold text-accent-dark">
-              {state.error}
-            </p>
+            <FocusAlert className="text-sm font-semibold text-accent-dark" message={state.error} />
           )}
           <div className="flex gap-2">
             <button type="submit" disabled={pending} className="btn-accent h-12 flex-1 disabled:opacity-60">

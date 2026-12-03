@@ -83,7 +83,7 @@ export default async function ShopPage({ params, searchParams }: Props) {
         <div className="flex items-center justify-between">
           <ShareButton title={shop.name} label={t.share} copiedLabel={t.shared} className="-ml-2" />
           <div className="flex items-center gap-2">
-          <ThemeToggle className="size-11 border-field" />
+          <ThemeToggle className="size-11 border-field" lang={lang} />
           <div className="flex rounded-full border-[1.5px] border-field text-caption font-bold" role="group" aria-label="Язык">
             <Link
               href={shopHref(base, "ru", activeCat)}

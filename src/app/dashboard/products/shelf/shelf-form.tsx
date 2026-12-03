@@ -12,6 +12,7 @@ import { ShelfFrames } from "@/components/shelf-frames";
 import { AiIcon, CameraIcon, CheckIcon } from "@/components/icons";
 import { discardShelf, saveShelf, type ShelfState } from "./actions";
 import { useTr } from "@/components/ui-lang";
+import { FocusAlert } from "@/components/focus-alert";
 
 type Draft = {
   key: number;
@@ -363,9 +364,7 @@ export function ShelfForm({ slots }: { slots: number }) {
         )}
 
         {state.error && (
-          <p role="alert" tabIndex={-1} ref={(node) => node?.focus()} className="text-sm font-semibold text-accent-dark">
-            {state.error}
-          </p>
+          <FocusAlert className="text-sm font-semibold text-accent-dark" message={state.error} />
         )}
       </div>
 

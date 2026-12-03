@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import Image from "next/image";
 import type { CSSProperties } from "react";
 import { DocumentLanguage } from "@/components/document-language";
+import { HeroShowcase } from "@/components/hero-showcase";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { AiIcon, CameraIcon, WhatsAppIcon } from "@/components/icons";
 import { LANDING } from "@/lib/landing-text";
@@ -41,10 +41,11 @@ export default async function Home({ searchParams }: Props) {
           S<span className="text-accent">Ö</span>RE
         </div>
         <div className="flex items-center gap-3 sm:gap-5">
-          <ThemeToggle className="border-field" />
+          <ThemeToggle className="border-field" lang={lang} />
           <div className="flex rounded-full border-[1.5px] border-field text-caption font-bold" role="group" aria-label={t.langLabel}>
+            {/* Явный ?lang=ru: язык главной берётся из куки, и ссылка на «/» после выбора KZ оставляла казахский. */}
             <Link
-              href="/"
+              href="/?lang=ru"
               aria-current={lang === "ru" ? "true" : undefined}
               className={`flex min-h-11 min-w-11 items-center justify-center rounded-l-full px-3 ${lang === "ru" ? "bg-ink text-cream" : "text-muted"}`}
             >
@@ -83,31 +84,9 @@ export default async function Home({ searchParams }: Props) {
           <p className="text-body text-muted">{t.free}</p>
         </div>
 
-        <div className="mx-auto grid w-full max-w-md grid-cols-2 items-start gap-3" aria-label={t.exampleLabel}>
-          <figure className="card overflow-hidden p-2">
-            <div className="rounded-xl bg-thumb p-2">
-              <div className="grid grid-cols-2 gap-2 border-b-4 border-field pb-2">
-                {["kese", "slippers", "dombyra", "takiya"].map((image, index) => (
-                  <div key={image} className="relative overflow-hidden rounded-lg border-2 border-accent">
-                    <Image src={`/landing/${image}.jpg`} alt="" width={600} height={600} sizes="(min-width: 640px) 110px, 22vw" className="aspect-square w-full object-cover" />
-                    <span className="absolute left-1 top-1 flex size-5 items-center justify-center rounded-full bg-accent text-xs font-bold text-on-accent">{index + 1}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-            <figcaption className="px-1 pt-2 text-sm font-semibold">{t.shelfCaption}</figcaption>
-          </figure>
-          <Link href={demoHref} className="card flex flex-col gap-3 p-3 transition-colors hover:border-ink">
-            <div className="text-sm font-bold">{t.storefront}</div>
-            {t.items.map(([image, title, price]) => (
-              <div key={image} className="flex flex-col gap-1">
-                <Image src={`/landing/${image}.jpg`} alt="" width={600} height={600} sizes="(min-width: 640px) 220px, 45vw" className="aspect-[4/3] w-full rounded-xl object-cover" />
-                <div className="text-sm font-semibold">{title}</div>
-                <div className="text-sm font-bold">{price}</div>
-              </div>
-            ))}
-          </Link>
-        </div>
+        <Link href={demoHref} className="mx-auto block rounded-[var(--radius-card)]">
+          <HeroShowcase label={t.exampleLabel} found={t.aiFound} shop={t.storefront} cart={t.cart} prices={t.prices} />
+        </Link>
       </section>
 
       <section className="card p-6 sm:p-8" aria-labelledby="problem">

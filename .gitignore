@@ -49,8 +49,6 @@ next-env.d.ts
 !/reports/ui-polish/
 /HANDOFF.md
 
-# Local Netlify folder
-.netlify
 
 # Документация ведётся локально у владельца и в репозиторий не попадает
 # (исключения: шаблоны писем входа для Supabase и скриншоты для README).

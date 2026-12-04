@@ -28,7 +28,7 @@ export default async function LoginPage({
     {langParam && <RememberLang lang={parseLang(langParam)} />}
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-8 px-6 py-8">
       <div className="flex items-center justify-between gap-4">
-        <Link href="/" className="text-2xl font-extrabold tracking-tight">
+        <Link href="/" className="flex min-h-11 items-center text-2xl font-extrabold tracking-tight">
           S<span className="text-accent">Ö</span>RE
         </Link>
         <div className="flex items-center gap-3">
@@ -52,8 +52,8 @@ export default async function LoginPage({
       </div>
       <LoginForm failed={Boolean(error)} />
       <p className="mt-auto text-center text-sm leading-relaxed text-muted">
-        {tr(lang, "Продолжая, вы соглашаетесь с ", "Жалғастыру арқылы сіз келесімен келісесіз: ")}<Link href="/terms" className="underline">{tr(lang, "условиями", "шарттар")}</Link>{tr(lang, " и ", " және ")}
-        <Link href="/privacy" className="underline">{tr(lang, "политикой конфиденциальности", "құпиялылық саясаты")}</Link>{tr(lang, ".", ".")}
+        {tr(lang, "Продолжая, вы соглашаетесь с ", "Жалғастыру арқылы сіз келесімен келісесіз: ")}<Link href="/terms" className="py-2 underline">{tr(lang, "условиями", "шарттар")}</Link>{tr(lang, " и ", " және ")}
+        <Link href="/privacy" className="py-2 underline">{tr(lang, "политикой конфиденциальности", "құпиялылық саясаты")}</Link>{tr(lang, ".", ".")}
       </p>
     </main>
     </UiLangProvider>

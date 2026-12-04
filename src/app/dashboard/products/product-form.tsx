@@ -56,6 +56,10 @@ export function ProductForm({ product, atLimit = false, proUrl = null, cap = FRE
   const [priceMode, setPriceMode] = useState<"fixed" | "from" | "request">(
     product?.price_mode === "from" || product?.price_mode === "request" ? product.price_mode : "fixed",
   );
+  /** Поля, которые только что заполнил ИИ: подсвечены, пока человек их не правил. */
+  const [aiFilled, setAiFilled] = useState<string[]>([]);
+  const aiClass = (key: string, base: string) => (aiFilled.includes(key) ? `${base} ai-filled` : base);
+  const unmarkAi = (key: string) => setAiFilled((list) => (list.includes(key) ? list.filter((k) => k !== key) : list));
   const [aiBackup, setAiBackup] = useState<{ title: string; descRu: string; descKz: string; category: string } | null>(null);
   const [aiBusy, setAiBusy] = useState(false);
   useUnsavedGuard(touched && !pending);
@@ -77,14 +81,21 @@ export function ProductForm({ product, atLimit = false, proUrl = null, cap = FRE
       setTouched(true);
       const kept = userEdited.current;
       const skipped: string[] = [];
+      const filledKeys: string[] = [];
+      const filledLabels: string[] = [];
       const apply = (key: string, label: string, set: (v: string) => void, value: string) => {
         if (kept.has(key)) skipped.push(label);
-        else set(value);
+        else if (value) {
+          set(value);
+          filledKeys.push(key);
+          filledLabels.push(label);
+        }
       };
       apply("title", tr("название", "атауы"), setTitle, c.title);
       apply("descRu", tr("описание RU", "RU сипаттамасы"), setDescRu, c.description_ru);
       apply("descKz", tr("описание KZ", "KZ сипаттамасы"), setDescKz, c.description_kz);
       apply("category", tr("категорию", "санатты"), setCategory, c.category);
+      setAiFilled(filledKeys);
       const notes = [
         skipped.length ? tr(`Ваши правки сохранены: ${skipped.join(", ")} не менялись.`, `Сіздің түзетулеріңіз сақталды: ${skipped.join(", ")} өзгертілмеді.`) : "",
         json.kzDropped ? tr("Казахское описание не получилось, заполните его вручную.", "Қазақша сипаттама шықпады, оны қолмен толтырыңыз.") : "",
@@ -92,7 +103,7 @@ export function ProductForm({ product, atLimit = false, proUrl = null, cap = FRE
       ].filter(Boolean).join(" ");
       setAiMessage({
         ok: true,
-        text: tr(`ИИ заполнил поля. Проверьте текст и укажите цену — её ИИ не угадывает. ${notes} Осталось генераций: ${json.remaining}.`, `ЖИ өрістерді толтырды. Мәтінді тексеріп, бағаны көрсетіңіз — оны ЖИ болжамайды. ${notes} Қалған генерация саны: ${json.remaining}.`).replace(/\s+/g, " "),
+        text: tr(`ИИ заполнил${filledLabels.length ? `: ${filledLabels.join(", ")}` : " поля"}. Подсветил их ниже. Проверьте текст и укажите цену — её ИИ не угадывает. ${notes} Осталось генераций: ${json.remaining}.`, `ЖИ толтырды${filledLabels.length ? `: ${filledLabels.join(", ")}` : " өрістерді"}. Төменде көрсетілген. Мәтінді тексеріп, бағаны көрсетіңіз — оны ЖИ болжамайды. ${notes} Қалған генерация саны: ${json.remaining}.`).replace(/\s+/g, " "),
       });
     } catch (e) {
       setAiMessage({
@@ -214,7 +225,7 @@ export function ProductForm({ product, atLimit = false, proUrl = null, cap = FRE
                     onClick={() => {
                       setTitle(aiBackup.title); setDescRu(aiBackup.descRu); setDescKz(aiBackup.descKz); setCategory(aiBackup.category);
                       userEdited.current = new Set(([["title", aiBackup.title], ["descRu", aiBackup.descRu], ["descKz", aiBackup.descKz], ["category", aiBackup.category]] as const).filter(([, v]) => v).map(([k]) => k));
-                      setAiBackup(null); setAiMessage(null);
+                      setAiBackup(null); setAiMessage(null); setAiFilled([]);
                     }}
                   >
                     {tr("Вернуть как было", "Бұрынғыдай қайтару")}
@@ -225,7 +236,7 @@ export function ProductForm({ product, atLimit = false, proUrl = null, cap = FRE
           )}
 
           <Field label={tr("Название", "Атауы")} htmlFor="title">
-            <input id="title" name="title" required maxLength={120} value={title} onChange={(e) => { userEdited.current.add("title"); setTitle(e.target.value); }} className="input" />
+            <input id="title" name="title" required maxLength={120} value={title} onChange={(e) => { userEdited.current.add("title"); unmarkAi("title"); setTitle(e.target.value); }} className={aiClass("title", "input")} />
           </Field>
 
           <p className="text-sm text-muted">{tr("Название", "Атауы")}: {title.length}/120</p>
@@ -237,8 +248,8 @@ export function ProductForm({ product, atLimit = false, proUrl = null, cap = FRE
               rows={3}
               maxLength={1000}
               value={descRu}
-              onChange={(e) => { userEdited.current.add("descRu"); setDescRu(e.target.value); }}
-              className="input h-auto resize-none py-2.5 text-body leading-snug"
+              onChange={(e) => { userEdited.current.add("descRu"); unmarkAi("descRu"); setDescRu(e.target.value); }}
+              className={aiClass("descRu", "input h-auto resize-none py-2.5 text-body leading-snug")}
             />
           </Field>
 
@@ -249,8 +260,8 @@ export function ProductForm({ product, atLimit = false, proUrl = null, cap = FRE
               rows={3}
               maxLength={1000}
               value={descKz}
-              onChange={(e) => { userEdited.current.add("descKz"); setDescKz(e.target.value); }}
-              className="input h-auto resize-none py-2.5 text-body leading-snug"
+              onChange={(e) => { userEdited.current.add("descKz"); unmarkAi("descKz"); setDescKz(e.target.value); }}
+              className={aiClass("descKz", "input h-auto resize-none py-2.5 text-body leading-snug")}
             />
           </Field>
 
@@ -289,7 +300,7 @@ export function ProductForm({ product, atLimit = false, proUrl = null, cap = FRE
 
           <div className="grid grid-cols-2 gap-3">
             <Field label={tr("Категория", "Санат")} htmlFor="category">
-              <input id="category" name="category" maxLength={60} value={category} onChange={(e) => { userEdited.current.add("category"); setCategory(e.target.value); }} className="input" />
+              <input id="category" name="category" maxLength={60} value={category} onChange={(e) => { userEdited.current.add("category"); unmarkAi("category"); setCategory(e.target.value); }} className={aiClass("category", "input")} />
             </Field>
             {priceMode !== "request" && variants.length === 0 && (
               <Field label={priceMode === "from" ? tr("Цена от, ₸", "Бағасы (бастап), ₸") : tr("Цена, ₸", "Баға, ₸")} htmlFor="price">

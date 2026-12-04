@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { DocumentLanguage } from "@/components/document-language";
@@ -10,8 +11,10 @@ import { shopHref } from "@/lib/lang";
 import { RememberLang } from "@/components/ui-lang";
 import { getUiLang } from "@/lib/ui-lang";
 import { publicAlternates } from "@/lib/shop-seo";
+import { proContactUrl } from "@/lib/support";
 
 const STEP_ICONS = [CameraIcon, AiIcon, WhatsAppIcon];
+const SHOTS = ["/landing/shot-shelf.jpg", "/landing/shot-storefront.jpg"];
 
 type Props = { searchParams: Promise<{ lang?: string }> };
 
@@ -31,6 +34,7 @@ export default async function Home({ searchParams }: Props) {
   const lang = await getUiLang(langParam);
   const t = LANDING[lang];
   const demoHref = shopHref("/demo", lang);
+  const proContact = proContactUrl();
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-14 px-5 pb-14 pt-6 sm:px-8">
@@ -112,6 +116,28 @@ export default async function Home({ searchParams }: Props) {
         </div>
       </section>
 
+      <section aria-labelledby="shots" className="flex flex-col gap-6">
+        <h2 id="shots" className="text-3xl font-extrabold tracking-tight">{t.shotsTitle}</h2>
+        <div className="grid gap-6 sm:grid-cols-2">
+          {t.shots.map(([title, text], i) => (
+            <figure key={title} className="card flex flex-col gap-4 p-4 sm:p-5">
+              <Image
+                src={SHOTS[i]}
+                alt={title}
+                width={780}
+                height={1688}
+                sizes="(min-width: 640px) 40vw, 90vw"
+                className="mx-auto aspect-[4/5] w-full max-w-72 rounded-xl border border-line object-cover object-top"
+              />
+              <figcaption className="flex flex-col gap-1">
+                <span className="text-lg font-bold">{title}</span>
+                <span className="text-muted">{text}</span>
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+      </section>
+
       <section aria-labelledby="features" className="flex flex-col gap-6">
         <h2 id="features" className="text-3xl font-extrabold">{t.featuresTitle}</h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -152,11 +178,17 @@ export default async function Home({ searchParams }: Props) {
               ))}
             </ul>
             <p className="mt-auto text-sm text-muted">{t.proNote}</p>
+            {proContact && (
+              <a href={proContact} target="_blank" rel="noopener noreferrer" className="btn-wa">
+                <WhatsAppIcon />
+                {t.proContact}
+              </a>
+            )}
           </div>
         </div>
       </section>
 
-      <section aria-labelledby="faq">
+      <section aria-labelledby="faq" className="faq">
         <h2 id="faq" className="mb-6 text-3xl font-extrabold">{t.faqTitle}</h2>
         {t.faq.map(([question, answer]) => (
           <details key={question} className="border-b border-line py-2">

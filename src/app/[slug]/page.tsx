@@ -212,7 +212,7 @@ export default async function ShopPage({ params, searchParams }: Props) {
 
         <p className="mt-8 text-center text-caption text-muted">
           {t.madeWith}{" "}
-          <Link href="/" className="inline-flex min-h-11 items-center font-bold text-accent underline">
+          <Link href="/" className="inline-flex min-h-11 min-w-11 items-center justify-center px-1 font-bold text-accent underline">
             SÖRE
           </Link>{" "}
           · {t.createOwn}

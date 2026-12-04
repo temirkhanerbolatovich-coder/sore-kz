@@ -413,7 +413,7 @@ export function CartView({ shop, lang, products }: { shop: ShopInfo; lang: Lang;
           )}
           <p className="text-center text-caption text-muted">
             {t.consent}{" "}
-            <Link href="/privacy" className="underline">
+            <Link href="/privacy" className="py-2.5 underline">
               {t.consentLink}
             </Link>
           </p>

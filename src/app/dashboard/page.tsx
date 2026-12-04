@@ -52,25 +52,32 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const shown = fullUrl.replace(/^https?:\/\//, "");
   const limit = productLimit(shop.pro_until);
   const full = products.length >= limit;
+  // Предложение Pro наверху только когда тариф вот-вот упрётся в лимит; иначе первый экран отдан делу.
+  const nearLimit = products.length >= limit - 2;
   const qr = await QRCode.toString(fullUrl, { type: "svg", margin: 1, errorCorrectionLevel: "M" });
 
   return (
     <main className="relative mx-auto flex w-full max-w-md flex-1 flex-col pb-28 lg:max-w-6xl lg:pb-10">
       <DashboardNav active="products" newOrders={stats.newOrders} desktop />
       <div className="px-5 pb-3 pt-6">
-          <div className="flex items-center gap-3">
-            <ProductPhoto url={shop.avatar_url} alt="" initial={shop.name} thumbnail className="size-11 flex-none rounded-full" />
-            <div className="min-w-0 flex-1">
-              <div className="break-words text-xl font-extrabold leading-tight">{shop.name}</div>
-              {shop.city && <div className="text-sm text-muted">{shop.city}</div>}
+          {/* Название и управление в разных рядах, когда тесно: иначе имя магазина рвётся по буквам. */}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <div className="flex min-w-0 flex-[1_1_14rem] items-center gap-3">
+              <ProductPhoto url={shop.avatar_url} alt="" initial={shop.name} thumbnail className="size-11 flex-none rounded-full" />
+              <div className="min-w-0 flex-1">
+                <h1 className="break-words text-xl font-extrabold leading-tight">{shop.name}</h1>
+                {shop.city && <div className="text-sm text-muted">{shop.city}</div>}
+              </div>
             </div>
-            <UiLangSwitch />
-            <ThemeToggle lang={lang} />
-            <form action="/auth/signout" method="post">
-              <button type="submit" className="min-h-11 min-w-11 px-1 text-sm font-semibold text-muted underline">
-                {tr(lang, "Выйти", "Шығу")}
-              </button>
-            </form>
+            <div className="ml-auto flex items-center gap-3">
+              <UiLangSwitch />
+              <ThemeToggle lang={lang} />
+              <form action="/auth/signout" method="post">
+                <button type="submit" className="min-h-11 min-w-11 px-1 text-sm font-semibold text-muted underline">
+                  {tr(lang, "Выйти", "Шығу")}
+                </button>
+              </form>
+            </div>
           </div>
 
       </div>
@@ -82,7 +89,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         {saved && SAVED[saved] && <SavedToast message={saved === "batch" ? `${tr(lang, "Добавлено товаров", "Қосылған тауар саны")}: ${Number(n) || ""}` : tr(lang, SAVED[saved][0], SAVED[saved][1])} />}
         {products.length === 0 && <AddProducts />}
         <HomeScreenHint />
-        <PlanCard slug={shop.slug} proUntil={shop.pro_until} lang={lang} />
+        {nearLimit && <PlanCard slug={shop.slug} proUntil={shop.pro_until} lang={lang} />}
         <FirstSteps hasProducts={products.length > 0} shared={stats.views > 0} telegram={telegram} profileDone={Boolean(shop.avatar_url || shop.about)} />
 
         {products.length > 0 && (
@@ -115,13 +122,20 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                 {tr(lang, "Прайс из Excel", "Excel прайсы")}
               </Link>
             </div>
+            {/* На телефоне плавающая кнопка закрывала карточки, поэтому ручное добавление стоит в этом же блоке. */}
+            <Link href="/dashboard/products/new" className="btn-outline h-11 min-h-11 w-full px-2 text-sm lg:hidden">
+              <PlusIcon size={18} />
+              {shop.booking_mode ? tr(lang, "Добавить услугу вручную", "Қызметті қолмен қосу") : tr(lang, "Добавить товар вручную", "Тауарды қолмен қосу")}
+            </Link>
           </div>
         )}
 
         <ProductCatalog products={products} />
 
+        {!nearLimit && <PlanCard slug={shop.slug} proUntil={shop.pro_until} lang={lang} />}
+
         {!full && products.length > 0 && (
-          <div className="pointer-events-none sticky bottom-24 z-10 flex justify-end px-5 pb-2 pt-4 lg:bottom-6">
+          <div className="pointer-events-none sticky bottom-24 z-10 hidden justify-end px-5 pb-2 pt-4 lg:flex lg:bottom-6">
             <Link href="/dashboard/products/new" className="btn-accent pointer-events-auto h-14 rounded-full pl-4 pr-5 shadow-lg">
               <PlusIcon size={22} />
               {shop.booking_mode ? tr(lang, "Услуга", "Қызмет") : tr(lang, "Товар", "Тауар")}

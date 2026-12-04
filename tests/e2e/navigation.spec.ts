@@ -54,8 +54,8 @@ test("форма товара: уход с несохранёнными прав
     await page.getByLabel("Название", { exact: true }).fill("Мой черновик");
 
     // Отказ остаётся на форме с введёнными данными.
-    page.once("dialog", (d) => void d.dismiss());
     await page.getByRole("link", { name: "Назад", exact: true }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Остаться" }).click();
     await expect(page).toHaveURL(/products\/new/);
     await expect(page.getByLabel("Название", { exact: true })).toHaveValue("Мой черновик");
 
@@ -78,8 +78,8 @@ test("форма товара: уход с несохранёнными прав
     await expect(page.getByAltText("Фото товара")).toHaveCount(0);
 
     // Подтверждение уходит на дашборд.
-    page.once("dialog", (d) => void d.accept());
     await page.getByRole("link", { name: "Назад", exact: true }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Уйти" }).click();
     await expect(page).toHaveURL(/\/dashboard(\?.*)?$/);
   } finally {
     await cleanupUser(admin, email);
@@ -103,12 +103,12 @@ test("заказы: отмену можно подтвердить и верну
     await page.waitForLoadState("networkidle");
 
     // Отказ в подтверждении ничего не меняет.
-    page.once("dialog", (d) => void d.dismiss());
     await page.getByRole("button", { name: "Отменить", exact: true }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Отмена" }).click();
     await expect(page.getByText("Новый", { exact: true })).toBeVisible();
 
-    page.once("dialog", (d) => void d.accept());
     await page.getByRole("button", { name: "Отменить", exact: true }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Да", exact: true }).click();
     await expect(page.getByText("Отменён", { exact: true })).toBeVisible();
 
     await page.getByRole("button", { name: "Вернуть в «Новые»" }).click();
@@ -145,8 +145,8 @@ test("покупатель: возврат из карточки товара и
     await expect(buyer.getByText("Торт А")).toBeVisible();
 
     // Очистили корзину и вернули всё.
-    buyer.once("dialog", (d) => void d.accept());
     await buyer.getByRole("button", { name: "Себетті тазалау" }).click();
+    await buyer.getByRole("dialog").getByRole("button", { name: "Иә, алып тастау" }).click();
     await expect(buyer.getByRole("heading", { name: "Себет бос" })).toBeVisible();
     await buyer.getByRole("button", { name: "Қайтару" }).click();
     await expect(buyer.getByText("Торт А")).toBeVisible();

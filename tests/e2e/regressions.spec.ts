@@ -166,8 +166,8 @@ test.describe("продавец", () => {
       expect(replacement.filter((name) => first.includes(name))).toEqual([]);
 
       await page.getByRole("link", { name: /Фото-товар/ }).click();
-      page.once("dialog", (d) => void d.accept());
       await page.getByRole("button", { name: "Удалить товар" }).click();
+      await page.getByRole("dialog").getByRole("button", { name: "Удалить", exact: true }).click();
       await expect(page).toHaveURL(/\/dashboard(\?.*)?$/);
       await expect.poll(() => storedFiles(admin, ownerId)).toHaveLength(0);
     } finally {

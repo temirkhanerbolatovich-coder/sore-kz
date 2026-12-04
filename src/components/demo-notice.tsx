@@ -7,7 +7,7 @@ export function DemoNotice({ lang, className = "" }: { lang: Lang; className?: s
   return (
     <div role="note" className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface px-4 py-3 text-sm ${className}`}>
       <span className="font-semibold">{t.demoBanner}</span>
-      <Link href="/" className="font-bold underline">
+      <Link href="/" className="-my-2 inline-flex min-h-11 items-center font-bold underline">
         {t.demoCta}
       </Link>
     </div>

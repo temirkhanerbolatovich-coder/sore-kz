@@ -6,7 +6,7 @@
 
 [![CI](https://github.com/temirkhanerbolatovich-coder/sore-kz/actions/workflows/ci.yml/badge.svg)](https://github.com/temirkhanerbolatovich-coder/sore-kz/actions/workflows/ci.yml)
 
-**Статус:** MVP на боевой среде, идёт пилот. Сайт: https://sore-kz.netlify.app (адрес сменится вместе с доменом; старый dukenai.vercel.app перенаправляет). Код открыт для чтения; лицензия не выбрана, все права сохранены за автором.
+**Статус:** MVP, идёт подготовка к пилоту. Сайт: https://sore-kz-five.vercel.app (адрес сменится вместе с доменом). Код открыт для чтения; лицензия не выбрана, все права сохранены за автором.
 
 ## Что умеет
 
@@ -22,7 +22,7 @@
 
 ## Скриншоты
 
-Снято с боевого сайта на [демо-магазинах](https://sore-kz.netlify.app/demo-bauyrsak), телефон 390 px.
+Снято с боевого сайта на [демо-магазинах](https://sore-kz-five.vercel.app/demo-oyu), телефон 390 px.
 
 | Главная | Витрина | Тёмная тема | Карточка товара | Корзина |
 |---|---|---|---|---|
@@ -40,7 +40,7 @@
 
 ## Как устроено
 
-- **Сайт и API:** Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4. Хостинг: Netlify.
+- **Сайт и API:** Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4. Хостинг: Vercel.
 - **База, вход, файлы:** Supabase (Postgres с RLS, Auth, Storage). Цены, лимиты и квоты считает база, а не клиент.
 - **ИИ:** цепочка провайдеров Gemini и OpenRouter (бесплатные модели) с резервированием квоты на каждый запрос.
 - **Каналы:** WhatsApp (ссылка `wa.me`), Telegram (уведомления продавцу через бота, ссылка на личный чат для покупателя).
@@ -99,7 +99,7 @@ scripts/            служебные скрипты: проверка ИИ, п
 
 ## Как работать с репозиторием
 
-- Основная ветка разработки **`develop`**, боевая **`main`** (с неё Netlify сам выкладывает сайт). Работаем в ветках от `develop`, в `main` попадает релиз через PR из `develop`.
+- Основная ветка разработки **`develop`**, боевая **`main`** (с неё Vercel сам выкладывает сайт). Работаем в ветках от `develop`, в `main` попадает релиз через PR из `develop`.
 - Коммиты и PR на русском, формат `тип(область): суть` (`feat(shelf): …`, `fix(import): …`, `docs: …`).
 - Задачи ведём в [Issues](https://github.com/temirkhanerbolatovich-coder/sore-kz/issues) с метками и вехами (**Запуск (MVP)**, **Telegram-бот**).
 

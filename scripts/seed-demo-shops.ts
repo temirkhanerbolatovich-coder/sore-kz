@@ -261,8 +261,8 @@ async function main() {
 
   const whatsapp = (process.env.DEMO_WHATSAPP ?? "").replace(/\D/g, "") || "70000000000";
   if (!/^[0-9]{10,15}$/.test(whatsapp)) throw new Error("DEMO_WHATSAPP: 10–15 цифр.");
-  for (const shop of DEMO_SHOPS) await seedShop(admin, shop, whatsapp);
-  console.log(`\nГотово: ${DEMO_SHOPS.length} демо-магазинов. Витрины обновятся в течение 4 минут (кэш).`);
+  for (const shop of shops) await seedShop(admin, shop, whatsapp);
+  console.log(`\nГотово: ${shops.length} демо-магазинов. Витрины обновятся в течение 4 минут (кэш).`);
 }
 
 main().catch((e) => {

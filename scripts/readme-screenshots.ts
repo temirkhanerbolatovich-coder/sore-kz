@@ -1,7 +1,7 @@
 /**
  * Скриншоты для README с боевого сайта (или любого другого адреса): публичные страницы демо-магазинов.
  *
- *   npx tsx scripts/readme-screenshots.ts [https://dukenai.vercel.app]
+ *   npx tsx scripts/readme-screenshots.ts [https://sore-kz-five.vercel.app]
  *
  * Пишет JPEG в docs/screenshots/. Телефон 390×844 в двойной плотности, десктоп 1440×900.
  * Нужен Chromium Playwright: npx playwright install chromium.
@@ -10,7 +10,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { chromium, type Browser, type Page } from "@playwright/test";
 import sharp from "sharp";
 
-const BASE = (process.argv[2] ?? process.env.SCREENSHOT_BASE_URL ?? "https://dukenai.vercel.app").replace(/\/$/, "");
+const BASE = (process.argv[2] ?? process.env.SCREENSHOT_BASE_URL ?? "https://sore-kz-five.vercel.app").replace(/\/$/, "");
 const OUT = "docs/screenshots";
 const SHOP = "/demo-bauyrsak";
 const SHOP_DARK = "/demo-gulzar";

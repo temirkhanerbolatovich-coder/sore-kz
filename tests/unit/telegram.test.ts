@@ -16,7 +16,7 @@ const order = {
 
 describe("уведомление о заказе", () => {
   it("содержит состав, сумму, клиента, дату и кнопки, а чужой текст экранирует", () => {
-    const { text, buttons } = buildOrderNotification(order, "Сладкий дом", "https://dukenai.vercel.app");
+    const { text, buttons } = buildOrderNotification(order, "Сладкий дом", "https://sore-kz-five.vercel.app");
     expect(text).toContain("<b>Новый заказ №12</b> · Сладкий дом");
     expect(text).toContain("• Торт «Прага» · 2 кг × 1 — 22 000 ₸");
     expect(text).toContain("• Капкейки &lt;6&gt; × 2 — 9 000 ₸");
@@ -25,7 +25,7 @@ describe("уведомление о заказе", () => {
     expect(text).toContain("Доставка: ул. Абая 10");
     expect(text).toContain("Когда нужно: 20 ноября, 18:00");
     expect(text).toContain("Комментарий: к 18:00");
-    expect(buttons[0]).toEqual({ text: "Открыть заказы", url: "https://dukenai.vercel.app/dashboard/orders" });
+    expect(buttons[0]).toEqual({ text: "Открыть заказы", url: "https://sore-kz-five.vercel.app/dashboard/orders" });
     expect(buttons[1].url.startsWith("https://wa.me/77011234567?text=")).toBe(true);
   });
 
@@ -88,11 +88,11 @@ describe("отправка и мониторинг", () => {
 
 describe("уведомление об обращении «Узнать цену»", () => {
   it("называет магазин, товар и цену, экранирует чужой текст и не обещает, что покупатель написал", () => {
-    const { text, buttons } = buildInquiryNotification({ title: "Торт <на заказ>", price: 15000, price_mode: "from" }, "Сладкий & дом", "https://sore-kz.netlify.app");
+    const { text, buttons } = buildInquiryNotification({ title: "Торт <на заказ>", price: 15000, price_mode: "from" }, "Сладкий & дом", "https://sore-kz-five.vercel.app");
     expect(text).toContain("<b>Спросили цену</b> · Сладкий &amp; дом");
     expect(text).toContain("Торт &lt;на заказ&gt; (от 15 000 ₸)");
     expect(text).toContain("Если он его отправит");
-    expect(buttons).toEqual([{ text: "Открыть кабинет", url: "https://sore-kz.netlify.app/dashboard" }]);
+    expect(buttons).toEqual([{ text: "Открыть кабинет", url: "https://sore-kz-five.vercel.app/dashboard" }]);
   });
 
   it("для цены по запросу пишет «Цена по запросу»", () => {

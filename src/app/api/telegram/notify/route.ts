@@ -14,7 +14,7 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as { order_id?: string; inquiry?: { shop_id?: string; product_id?: string } } | null;
   const uuid = /^[0-9a-f-]{36}$/i;
   const admin = createAdminClient();
-  const site = process.env.NEXT_PUBLIC_SITE_URL ?? "https://dukenai.vercel.app";
+  const site = process.env.NEXT_PUBLIC_SITE_URL ?? "https://sore-kz-five.vercel.app";
 
   if (body?.inquiry) {
     const { shop_id: shopId, product_id: productId } = body.inquiry;

@@ -7,7 +7,9 @@
  *   npm run seed:demo -- --preview папка      только подготовить картинки в папку, база не нужна
  *   npm run seed:demo                         заполнить локальную базу
  *   npm run seed:demo -- --allow-remote       заполнить облачную базу
- *   npm run seed:demo -- --remove [--allow-remote]   удалить демо-магазины, их владельцев и фото
+ *   npm run seed:demo -- --only demo-moda-sana,demo-balapan-kids [--allow-remote]   заполнить только перечисленные адреса
+ *   Если рядом лежит scripts/demo-shops/local-shops.ts (в git не попадает), его витрины тоже участвуют.
+ *   npm run seed:demo -- --remove [--allow-remote]   удалить демо-магазины, их владельцев и фото (тоже с --only)
  *   DEMO_OWNER_EMAIL=name@gmail.com npm run seed:demo -- --rebind --allow-remote   почта владельцев → name+demo-<slug>@gmail.com
  *
  * Окружение: NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (как у приложения),
@@ -89,8 +91,8 @@ async function renderProduct(shop: DemoShop, product: DemoProduct): Promise<{ fu
   return { full, thumb, source: photo ? "pexels" : "art" };
 }
 
-async function preview(dir: string) {
-  for (const shop of DEMO_SHOPS) {
+async function preview(dir: string, shops: DemoShop[]) {
+  for (const shop of shops) {
     const out = path.join(dir, shop.slug);
     await mkdir(out, { recursive: true });
     for (const [i, product] of shop.products.entries()) {
@@ -213,9 +215,33 @@ async function removeShop(admin: SupabaseClient, shop: DemoShop) {
   console.log(`✖ ${shop.slug}: удалён`);
 }
 
+/** Общие демо-магазины и, если файл есть, локальные витрины для конкретных магазинов (scripts/demo-shops/local-shops.ts, в git не попадает). */
+async function loadShops(): Promise<DemoShop[]> {
+  try {
+    const { LOCAL_SHOPS } = (await import("./demo-shops/local-shops")) as { LOCAL_SHOPS: DemoShop[] };
+    return [...DEMO_SHOPS, ...LOCAL_SHOPS];
+  } catch (e) {
+    const code = (e as NodeJS.ErrnoException).code;
+    if (code === "ERR_MODULE_NOT_FOUND" || code === "MODULE_NOT_FOUND") return DEMO_SHOPS;
+    throw e;
+  }
+}
+
+/** Магазины для работы: все или только перечисленные в --only (через запятую). */
+async function selectedShops(): Promise<DemoShop[]> {
+  const all = await loadShops();
+  const only = arg("--only");
+  if (!only) return all;
+  const wanted = only.split(",").map((s) => s.trim()).filter(Boolean);
+  const unknown = wanted.filter((slug) => !all.some((s) => s.slug === slug));
+  if (unknown.length) throw new Error(`--only: нет таких адресов: ${unknown.join(", ")}`);
+  return all.filter((s) => wanted.includes(s.slug));
+}
+
 async function main() {
+  const shops = await selectedShops();
   const previewDir = arg("--preview");
-  if (previewDir) return preview(previewDir);
+  if (previewDir) return preview(previewDir, shops);
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -229,7 +255,7 @@ async function main() {
   if (process.argv.includes("--rebind")) return rebindOwners(admin);
 
   if (process.argv.includes("--remove")) {
-    for (const shop of DEMO_SHOPS) await removeShop(admin, shop);
+    for (const shop of shops) await removeShop(admin, shop);
     return;
   }
 

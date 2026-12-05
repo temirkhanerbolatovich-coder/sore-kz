@@ -8,7 +8,7 @@ export type LinkedShop = { id: string; slug: string; name: string; owner_id: str
 
 export const admin = (): SupabaseClient => createAdminClient();
 
-export const siteUrl = () => (process.env.NEXT_PUBLIC_SITE_URL ?? "https://dukenai.vercel.app").replace(/\/$/, "");
+export const siteUrl = () => (process.env.NEXT_PUBLIC_SITE_URL ?? "https://sore-kz-five.vercel.app").replace(/\/$/, "");
 export const storefrontUrl = (slug: string) => `${siteUrl()}/${slug}`;
 
 /** Магазин, к которому привязан чат. Чат без привязки ничего не может сделать от имени магазина. */

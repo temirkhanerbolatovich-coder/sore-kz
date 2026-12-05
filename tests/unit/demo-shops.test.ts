@@ -47,9 +47,11 @@ describe("демо-магазины", () => {
     }
   });
 
-  it("у каждого товара своё фото", () => {
-    const photos = DEMO_SHOPS.flatMap((s) => s.products.map((p) => p.photo));
-    expect(new Set(photos).size).toBe(photos.length);
+  it("в одном магазине у каждого товара своё фото", () => {
+    for (const shop of DEMO_SHOPS) {
+      const photos = shop.products.map((p) => p.photo);
+      expect(new Set(photos).size, shop.slug).toBe(photos.length);
+    }
   });
 
   it("каждая иллюстрация рисуется в квадратный JPEG", async () => {

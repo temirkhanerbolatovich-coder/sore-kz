@@ -1,7 +1,8 @@
-// Шесть вымышленных демо-магазинов: типичный малый бизнес Казахстана. Совпадения с реальными магазинами случайны.
+// Вымышленные демо-магазины: типичный малый бизнес Казахстана. Совпадения с реальными магазинами случайны.
 // Цены ориентировочные (тенге, ноябрь 2026). Витрина сама помечает их как демо по адресу demo-….
 // Фото со стока Pexels (лицензия Pexels: бесплатно, в том числе для коммерции, без указания автора), без чужих брендов.
 import type { Art } from "./art";
+import { CLOTHING_SHOPS } from "./clothing";
 
 export type DemoProduct = {
   title: string;
@@ -35,7 +36,7 @@ export type DemoShop = {
 
 // Пометку «демо» показывает сама витрина для адресов demo-… (src/components/demo-notice.tsx).
 
-export const DEMO_SHOPS: DemoShop[] = [
+const BASE_SHOPS: DemoShop[] = [
   {
     slug: "demo-bauyrsak",
     name: "Бауырсақ үйі",
@@ -253,3 +254,6 @@ export const DEMO_SHOPS: DemoShop[] = [
     ],
   },
 ];
+
+/** Шесть общих демо-магазинов и витрины магазинов одежды (scripts/demo-shops/clothing.ts). */
+export const DEMO_SHOPS: DemoShop[] = [...BASE_SHOPS, ...CLOTHING_SHOPS];

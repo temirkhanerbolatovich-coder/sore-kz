@@ -96,6 +96,7 @@ export function buildOrderNotification(order: OrderForMessage, shopName: string,
   // Отметить заказ прямо из уведомления: бот проверит, что заказ из магазина этого чата.
   const actions: ActionButton[] = order.id
     ? [
+        { text: "👍 Подтвердить", callback_data: `o:${order.id}:confirmed` },
         { text: "✅ Выполнен", callback_data: `o:${order.id}:done` },
         { text: "✖️ Отменить", callback_data: `o:${order.id}:cancelled` },
       ]

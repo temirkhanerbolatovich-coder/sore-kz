@@ -93,6 +93,7 @@ describe("тексты бота", () => {
     const order = { id: ID, number: 3, items: [{ title: "Торт", qty: 1, price: 5000 }], total: 5000, customer_name: "Ая", customer_phone: "77011234567", address: null, comment: null, needed_date: null, needed_time: null };
     const { actions } = buildOrderNotification(order, "Магазин", "https://sore.kz");
     expect(actions.map((a) => parseAction(a.callback_data))).toEqual([
+      { kind: "order", orderId: ID, status: "confirmed" },
       { kind: "order", orderId: ID, status: "done" },
       { kind: "order", orderId: ID, status: "cancelled" },
     ]);

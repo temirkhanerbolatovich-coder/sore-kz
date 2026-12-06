@@ -23,10 +23,10 @@ export async function setOrderStatusFromChat(
   db: SupabaseClient,
   chatId: number,
   orderId: string,
-  status: "done" | "cancelled",
+  status: "confirmed" | "done" | "cancelled",
 ): Promise<number | null> {
   const shop = await findLinkedShop(db, chatId);
   if (!shop) return null;
-  const { data } = await db.from("orders").update({ status }).eq("id", orderId).eq("shop_id", shop.id).select("number").maybeSingle();
+  const { data } = await db.from("orders").update({ status }).eq("id", orderId).eq("shop_id", shop.id).in("status", status === "confirmed" ? ["new"] : ["new", "confirmed"]).select("number").maybeSingle();
   return (data?.number as number | undefined) ?? null;
 }

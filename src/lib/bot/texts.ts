@@ -112,7 +112,7 @@ export type OrderForList = {
   items: { title: string; qty: number }[];
 };
 
-const STATUS_LABEL: Record<string, string> = { new: "🆕 новый", done: "✅ выполнен", cancelled: "✖️ отменён" };
+const STATUS_LABEL: Record<string, string> = { new: "🆕 новый", confirmed: "👍 подтверждён", done: "✅ выполнен", cancelled: "✖️ отменён" };
 
 export function formatOrdersList(orders: OrderForList[]): string {
   if (orders.length === 0) return "📦 Заказов пока нет. Отправьте покупателям ссылку или QR-код: /shop";

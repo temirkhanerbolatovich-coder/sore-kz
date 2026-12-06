@@ -60,6 +60,7 @@ async function main() {
   const views = countBy(events.filter((e) => e.type === "view"));
   const clicks = countBy(events.filter((e) => e.type === "order_click"));
   const requests = countBy(orders.filter((o) => o.status !== "cancelled"));
+  const confirmed = countBy(orders.filter((o) => o.status === "confirmed" || o.status === "done"));
   const completed = countBy(orders.filter((o) => o.status === "done"));
 
   const steps = [
@@ -69,6 +70,7 @@ async function main() {
     { name: "Есть просмотры витрины", ok: (id: string) => (views.get(id) ?? 0) >= 1 },
     { name: "Есть нажатия «Заказать» или «Узнать цену»", ok: (id: string) => (clicks.get(id) ?? 0) >= 1 },
     { name: "Есть неотменённые заявки", ok: (id: string) => (requests.get(id) ?? 0) >= 1 },
+    { name: "Есть заявки, подтверждённые продавцом", ok: (id: string) => (confirmed.get(id) ?? 0) >= 1 },
     { name: "Есть заказы со статусом «Выполнен»", ok: (id: string) => (completed.get(id) ?? 0) >= 1 },
   ];
 

@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(127);
+select plan(132);
 insert into auth.users(id,email) values ('a0000000-0000-4000-8000-000000000001','rls-a@example.test'),('b0000000-0000-4000-8000-000000000001','rls-b@example.test');
 insert into public.shops(id,owner_id,name,slug,whatsapp) values
 ('a0000000-0000-4000-8000-000000000002','a0000000-0000-4000-8000-000000000001','Shop A','rls-shop-a','77011111111'),
@@ -211,6 +211,19 @@ select lives_ok($$update public.orders set status='done' where public_code=curre
 reset role;
 set local role anon;
 select is((select order_status from public.get_order_status(current_setting('dukenai.status_code'))), 'done', 'buyer sees the new status');
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','b0000000-0000-4000-8000-000000000001',true);
+select throws_like($$update public.orders set status='confirmed' where public_code=current_setting('dukenai.status_code')$$, '%invalid order status transition%', 'a completed order cannot be confirmed again');
+select lives_ok($$update public.orders set status='new' where public_code=current_setting('dukenai.status_code')$$, 'seller reopens the order');
+select lives_ok($$update public.orders set status='confirmed' where public_code=current_setting('dukenai.status_code')$$, 'seller confirms the order');
+reset role;
+set local role anon;
+select is((select order_status from public.get_order_status(current_setting('dukenai.status_code'))), 'confirmed', 'buyer sees the confirmed status');
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','b0000000-0000-4000-8000-000000000001',true);
+select lives_ok($$update public.orders set status='done' where public_code=current_setting('dukenai.status_code')$$, 'seller completes the confirmed order');
 reset role;
 
 insert into auth.users(id,email) values ('c0000000-0000-4000-8000-000000000001','rls-c@example.test');

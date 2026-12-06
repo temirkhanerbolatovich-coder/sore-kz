@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(136);
+select plan(141);
 insert into auth.users(id,email) values ('a0000000-0000-4000-8000-000000000001','rls-a@example.test'),('b0000000-0000-4000-8000-000000000001','rls-b@example.test');
 insert into public.shops(id,owner_id,name,slug,whatsapp) values
 ('a0000000-0000-4000-8000-000000000002','a0000000-0000-4000-8000-000000000001','Shop A','rls-shop-a','77011111111'),
@@ -238,6 +238,19 @@ select throws_like($$select * from public.create_order('b0000000-0000-4000-8000-
 select lives_ok($$select * from public.create_order('b0000000-0000-4000-8000-000000000002','[{"id":"b0000000-0000-4000-8000-000000000003","qty":1}]','Fulfil Buyer','77055555558','Самовывоз','',(now() at time zone 'Asia/Almaty')::date + 30)$$, 'pickup works when delivery is off');
 reset role;
 update public.shops set delivery_enabled = true where id = 'b0000000-0000-4000-8000-000000000002';
+
+-- Черновик «Фото полки»: виден и меняется только владельцем магазина.
+set local role authenticated;
+select set_config('request.jwt.claim.sub','b0000000-0000-4000-8000-000000000001',true);
+select lives_ok($$insert into public.shelf_drafts(shop_id, payload) values ('b0000000-0000-4000-8000-000000000002', '{"items":[]}')$$, 'owner saves a shelf draft');
+select is((select count(*)::integer from public.shelf_drafts), 1, 'owner sees the draft');
+select set_config('request.jwt.claim.sub','a0000000-0000-4000-8000-000000000001',true);
+select is((select count(*)::integer from public.shelf_drafts), 0, 'another seller does not see the draft');
+select throws_like($$insert into public.shelf_drafts(shop_id, payload) values ('b0000000-0000-4000-8000-000000000002', '{}') on conflict (shop_id) do update set payload = excluded.payload$$, '%row-level security%', 'another seller cannot write into it');
+reset role;
+set local role anon;
+select throws_like($$select count(*) from public.shelf_drafts$$, '%permission denied%', 'anonymous cannot read drafts');
+reset role;
 
 insert into auth.users(id,email) values ('c0000000-0000-4000-8000-000000000001','rls-c@example.test');
 insert into public.shops(id,owner_id,name,slug,whatsapp) values ('c0000000-0000-4000-8000-000000000002','c0000000-0000-4000-8000-000000000001','Shop C','rls-shop-c','77033333334');

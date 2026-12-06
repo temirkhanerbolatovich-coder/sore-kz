@@ -83,7 +83,7 @@ export default async function Home({ searchParams }: Props) {
         </Link>
         <div className="flex flex-col gap-3 lg:col-start-1 lg:row-start-2 lg:self-start">
           <div className="flex flex-wrap items-center gap-3">
-            <Link href="/login" className="btn-accent min-h-14 text-lg">
+            <Link href="/login" data-umami-event="create-shop" data-umami-event-from="hero" className="btn-accent min-h-14 text-lg">
               {t.create}
             </Link>
             <Link href={demoHref} className="btn-outline min-h-14 text-lg">
@@ -93,6 +93,24 @@ export default async function Home({ searchParams }: Props) {
           <p className="text-body text-muted">{t.free}</p>
         </div>
 
+      </section>
+
+      <section className="flex flex-col gap-5" aria-labelledby="niches">
+        <div className="flex flex-col gap-2">
+          <h2 id="niches" className="text-3xl font-extrabold tracking-tight">{t.nichesTitle}</h2>
+          <p className="max-w-3xl text-lg text-muted">{t.nichesLead}</p>
+        </div>
+        <ul className="grid gap-4 sm:grid-cols-3">
+          {t.niches.map(([name, text, slug, niche]) => (
+            <li key={slug} className="card flex flex-col gap-2 p-5">
+              <h3 className="text-xl font-bold">{name}</h3>
+              <p className="text-body text-muted">{text}</p>
+              <Link href={shopHref(`/${slug}`, lang)} data-umami-event="demo-open" data-umami-event-niche={niche} className="btn-outline mt-auto h-12 min-h-12">
+                {t.nichesOpen}<span className="sr-only">: {name}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section className="card p-6 sm:p-8" aria-labelledby="problem">

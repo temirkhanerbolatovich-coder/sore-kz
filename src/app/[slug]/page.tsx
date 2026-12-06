@@ -229,7 +229,7 @@ export default async function ShopPage({ params, searchParams, collection }: Pro
           <Link href="/" className="inline-flex min-h-11 min-w-11 items-center justify-center px-1 font-bold text-accent underline">
             SÖRE
           </Link>{" "}
-          · {t.createOwn}
+          · {demo ? <Link href="/login" data-umami-event="create-shop" data-umami-event-from={shop.slug} className="font-semibold underline">{t.createOwn}</Link> : t.createOwn}
         </p>
         <p className="mt-2 flex justify-center gap-5 text-caption text-muted">
           <Link href="/terms" className="flex min-h-11 items-center underline">

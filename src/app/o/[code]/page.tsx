@@ -20,6 +20,7 @@ const CODE_RE = /^[a-f0-9]{20}$/;
 
 const STATUS_STYLE = {
   new: "bg-accent-soft text-accent-dark",
+  confirmed: "bg-accent-soft text-accent-dark",
   done: "bg-ok-bg text-ok-ink",
   cancelled: "bg-line text-muted",
 } as const;
@@ -45,8 +46,8 @@ export default async function OrderStatusPage({
   const booking = Boolean(seller?.booking_mode);
   const t = tFor(lang, booking);
 
-  const status = order.order_status === "done" || order.order_status === "cancelled" ? order.order_status : "new";
-  const hint = { new: t.statusHintNew, done: t.statusHintDone, cancelled: t.statusHintCancelled }[status];
+  const status = order.order_status === "confirmed" || order.order_status === "done" || order.order_status === "cancelled" ? order.order_status : "new";
+  const hint = { new: t.statusHintNew, confirmed: t.statusHintConfirmed, done: t.statusHintDone, cancelled: t.statusHintCancelled }[status];
   const items = order.order_items as { title: string; qty: number; price: number }[];
   const question = `Здравствуйте! Вопрос по ${booking ? "записи" : "заказу"} №${order.order_number}.`;
 
@@ -74,7 +75,7 @@ export default async function OrderStatusPage({
         {(status === "new" ? ["new"] : ["new", status]).map((step) => (
           <li key={step} aria-current={step === status ? "step" : undefined} className="flex items-center gap-2 font-semibold">
             <span aria-hidden="true" className={`size-3 rounded-full ${step === "done" ? "bg-wa" : step === "cancelled" ? "bg-switch-off" : "bg-accent"}`} />
-            {{ new: t.statusNew, done: t.statusDone, cancelled: t.statusCancelled }[step as "new" | "done" | "cancelled"]}
+            {{ new: t.statusNew, confirmed: t.statusConfirmed, done: t.statusDone, cancelled: t.statusCancelled }[step as "new" | "confirmed" | "done" | "cancelled"]}
           </li>
         ))}
       </ol>

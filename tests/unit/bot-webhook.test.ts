@@ -147,7 +147,7 @@ describe("webhook бота SÖRE", () => {
     const list = calls.find((c) => c.method === "sendMessage")!;
     expect(String(list.body.text)).toContain("<b>№7</b>");
     const kb = (list.body.reply_markup as { inline_keyboard: { callback_data: string }[][] }).inline_keyboard;
-    expect(kb[0].map((b) => b.callback_data)).toEqual([`o:${ORDER}:done`, `o:${ORDER}:cancelled`]);
+    expect(kb[0].map((b) => b.callback_data)).toEqual([`o:${ORDER}:confirmed`, `o:${ORDER}:done`, `o:${ORDER}:cancelled`]);
 
     await send({
       callback_query: { id: "cb1", data: `o:${ORDER}:done`, chat_instance: "x", from: { id: 555, is_bot: false, first_name: "A" }, message: { message_id: 1, date: 0, chat: { id: 555, type: "private" } } },

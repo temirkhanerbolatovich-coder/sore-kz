@@ -43,6 +43,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"collections": {
+                  Row: {
+                    "code": string,"created_at": string,"id": string,"product_ids": string[],"shop_id": string,"title": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code"?: string,"created_at"?: string,"id"?: string,"product_ids": string[],"shop_id": string,"title": string
+                  }
+                  Update: {
+                    "code"?: string,"created_at"?: string,"id"?: string,"product_ids"?: string[],"shop_id"?: string,"title"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "collections_shop_id_fkey"
+      columns: ["shop_id"]
+isOneToOne: false
+      referencedRelation: "shops"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"bot_drafts": {
                   Row: {
                     "chat_id": number,"created_at": string,"id": string,"payload": NonNullable<Json>,"shop_id": string
@@ -133,14 +153,14 @@ isOneToOne: false
                   ]
                 },"products": {
                   Row: {
-                    "bbox": Json | null,"category": string | null,"created_at": string,"description_kz": string | null,"description_ru": string | null,"id": string,"in_stock": boolean,"is_hidden": boolean,"photo_url": string | null,"price": number,"price_mode": string,"price_needs_review": boolean,"shop_id": string,"sku": string | null,"sort": number,"source_photo_url": string | null,"title": string,"variants": NonNullable<Json>
+                    "bbox": Json | null,"category": string | null,"created_at": string,"description_kz": string | null,"description_ru": string | null,"id": string,"in_stock": boolean,"is_hidden": boolean,"photo_url": string | null,"price": number,"price_mode": string,"price_needs_review": boolean,"shop_id": string,"sku": string | null,"sort": number,"source_photo_url": string | null,"title": string,"title_kz": string | null,"variants": NonNullable<Json>
                   }
                   ComputedFields: never
                   Insert: {
-                    "bbox"?: Json | null,"category"?: string | null,"created_at"?: string,"description_kz"?: string | null,"description_ru"?: string | null,"id"?: string,"in_stock"?: boolean,"is_hidden"?: boolean,"photo_url"?: string | null,"price": number,"price_mode"?: string,"price_needs_review"?: boolean,"shop_id": string,"sku"?: string | null,"sort"?: number,"source_photo_url"?: string | null,"title": string,"variants"?: NonNullable<Json>
+                    "bbox"?: Json | null,"category"?: string | null,"created_at"?: string,"description_kz"?: string | null,"description_ru"?: string | null,"id"?: string,"in_stock"?: boolean,"is_hidden"?: boolean,"photo_url"?: string | null,"price": number,"price_mode"?: string,"price_needs_review"?: boolean,"shop_id": string,"sku"?: string | null,"sort"?: number,"source_photo_url"?: string | null,"title": string,"title_kz"?: string | null,"variants"?: NonNullable<Json>
                   }
                   Update: {
-                    "bbox"?: Json | null,"category"?: string | null,"created_at"?: string,"description_kz"?: string | null,"description_ru"?: string | null,"id"?: string,"in_stock"?: boolean,"is_hidden"?: boolean,"photo_url"?: string | null,"price"?: number,"price_mode"?: string,"price_needs_review"?: boolean,"shop_id"?: string,"sku"?: string | null,"sort"?: number,"source_photo_url"?: string | null,"title"?: string,"variants"?: NonNullable<Json>
+                    "bbox"?: Json | null,"category"?: string | null,"created_at"?: string,"description_kz"?: string | null,"description_ru"?: string | null,"id"?: string,"in_stock"?: boolean,"is_hidden"?: boolean,"photo_url"?: string | null,"price"?: number,"price_mode"?: string,"price_needs_review"?: boolean,"shop_id"?: string,"sku"?: string | null,"sort"?: number,"source_photo_url"?: string | null,"title"?: string,"title_kz"?: string | null,"variants"?: NonNullable<Json>
                   }
                   Relationships: [
                     {
@@ -173,14 +193,14 @@ isOneToOne: true
                   ]
                 },"shops": {
                   Row: {
-                    "about": string | null,"accepting_orders": boolean,"address": string | null,"avatar_url": string | null,"booking_mode": boolean,"city": string | null,"created_at": string,"delivery_info": string | null,"hours": string | null,"id": string,"instagram": string | null,"lead_days": number,"name": string,"next_order_number": number,"owner_id": string,"payment_info": string | null,"pro_until": string | null,"slug": string,"telegram_username": string | null,"whatsapp": string
+                    "about": string | null,"accepting_orders": boolean,"address": string | null,"avatar_url": string | null,"booking_mode": boolean,"city": string | null,"created_at": string,"delivery_enabled": boolean,"delivery_fee": number | null,"delivery_info": string | null,"hours": string | null,"id": string,"instagram": string | null,"lead_days": number,"name": string,"next_order_number": number,"owner_id": string,"payment_info": string | null,"pickup_enabled": boolean,"pro_until": string | null,"slug": string,"telegram_username": string | null,"whatsapp": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "about"?: string | null,"accepting_orders"?: boolean,"address"?: string | null,"avatar_url"?: string | null,"booking_mode"?: boolean,"city"?: string | null,"created_at"?: string,"delivery_info"?: string | null,"hours"?: string | null,"id"?: string,"instagram"?: string | null,"lead_days"?: number,"name": string,"next_order_number"?: number,"owner_id": string,"payment_info"?: string | null,"pro_until"?: string | null,"slug": string,"telegram_username"?: string | null,"whatsapp": string
+                    "about"?: string | null,"accepting_orders"?: boolean,"address"?: string | null,"avatar_url"?: string | null,"booking_mode"?: boolean,"city"?: string | null,"created_at"?: string,"delivery_enabled"?: boolean,"delivery_fee"?: number | null,"delivery_info"?: string | null,"hours"?: string | null,"id"?: string,"instagram"?: string | null,"lead_days"?: number,"name": string,"next_order_number"?: number,"owner_id": string,"payment_info"?: string | null,"pickup_enabled"?: boolean,"pro_until"?: string | null,"slug": string,"telegram_username"?: string | null,"whatsapp": string
                   }
                   Update: {
-                    "about"?: string | null,"accepting_orders"?: boolean,"address"?: string | null,"avatar_url"?: string | null,"booking_mode"?: boolean,"city"?: string | null,"created_at"?: string,"delivery_info"?: string | null,"hours"?: string | null,"id"?: string,"instagram"?: string | null,"lead_days"?: number,"name"?: string,"next_order_number"?: number,"owner_id"?: string,"payment_info"?: string | null,"pro_until"?: string | null,"slug"?: string,"telegram_username"?: string | null,"whatsapp"?: string
+                    "about"?: string | null,"accepting_orders"?: boolean,"address"?: string | null,"avatar_url"?: string | null,"booking_mode"?: boolean,"city"?: string | null,"created_at"?: string,"delivery_enabled"?: boolean,"delivery_fee"?: number | null,"delivery_info"?: string | null,"hours"?: string | null,"id"?: string,"instagram"?: string | null,"lead_days"?: number,"name"?: string,"next_order_number"?: number,"owner_id"?: string,"payment_info"?: string | null,"pickup_enabled"?: boolean,"pro_until"?: string | null,"slug"?: string,"telegram_username"?: string | null,"whatsapp"?: string
                   }
                   Relationships: [
                     

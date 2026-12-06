@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(122);
+select plan(147);
 insert into auth.users(id,email) values ('a0000000-0000-4000-8000-000000000001','rls-a@example.test'),('b0000000-0000-4000-8000-000000000001','rls-b@example.test');
 insert into public.shops(id,owner_id,name,slug,whatsapp) values
 ('a0000000-0000-4000-8000-000000000002','a0000000-0000-4000-8000-000000000001','Shop A','rls-shop-a','77011111111'),
@@ -26,6 +26,8 @@ select is((select count(*)::integer from public.events),0,'anonymous cannot read
 select is((select count(*)::integer from public.ai_generations),0,'anonymous cannot read AI usage');
 select throws_like($$insert into public.orders(number,shop_id,items,total,customer_name,customer_phone) values(1,'a0000000-0000-4000-8000-000000000002','[]',0,'x','77011111111')$$,'%row-level security%','direct order insert denied');
 select lives_ok($$select public.create_order('b0000000-0000-4000-8000-000000000002','[{"id":"b0000000-0000-4000-8000-000000000003","qty":2}]','Buyer','77033333333','','')$$,'anonymous RPC works');
+select throws_like($$select public.create_order('b0000000-0000-4000-8000-000000000002','[{"id":"b0000000-0000-4000-8000-000000000003","qty":1,"expected_price":100}]','Buyer','77033333333','','')$$,'%price changed%','stale displayed price is rejected before checkout');
+select throws_like($$select public.create_order('b0000000-0000-4000-8000-000000000002','[{"id":"b0000000-0000-4000-8000-000000000003","qty":1,"expected_price":null}]','Buyer','77033333333','','')$$,'%price changed%','null expected price is rejected');
 select throws_like($$select public.create_order('a0000000-0000-4000-8000-000000000002','[]','Buyer','77033333333','','')$$,'%invalid items%','empty cart rejected');
 select throws_like($$select public.create_order('a0000000-0000-4000-8000-000000000002','[{"id":"a0000000-0000-4000-8000-000000000003","qty":100}]','Buyer','77033333333','','')$$,'%invalid quantity%','quantity over 99 rejected');
 select throws_like($$select public.create_order('a0000000-0000-4000-8000-000000000002','[{"id":"a0000000-0000-4000-8000-000000000003","qty":0}]','Buyer','77033333333','','')$$,'%invalid quantity%','zero quantity rejected');
@@ -83,8 +85,8 @@ select throws_like($$insert into public.products(shop_id,title,price) values('a0
 -- Варианты, дата заказа и Telegram
 reset role;
 insert into public.products(id,shop_id,title,price,variants) values
-('b0000000-0000-4000-8000-000000000004','b0000000-0000-4000-8000-000000000002','Cake',1,'[{"id":"k1","title":"1 кг","price":100},{"id":"k2","title":"2 кг","price":180}]');
-select is((select price from public.products where id='b0000000-0000-4000-8000-000000000004'),100,'base price follows the cheapest variant');
+('b0000000-0000-4000-8000-000000000004','b0000000-0000-4000-8000-000000000002','Cake',1,'[{"id":"k1","title":"1 кг","price":100,"in_stock":false},{"id":"k2","title":"2 кг","price":180}]');
+select is((select price from public.products where id='b0000000-0000-4000-8000-000000000004'),180,'base price follows the cheapest available variant');
 select throws_like($$insert into public.products(shop_id,title,price,variants) values('b0000000-0000-4000-8000-000000000002','Bad',1,'[{"id":"x","title":"t","price":0}]')$$,'%violates check constraint%','invalid variant price rejected');
 select throws_like($$insert into public.products(shop_id,title,price,price_mode,variants) values('b0000000-0000-4000-8000-000000000002','Bad2',0,'request','[{"id":"x","title":"t","price":5}]')$$,'%products_variants_price_mode%','variants are not allowed with price on request');
 update public.shops set lead_days = 2 where id='b0000000-0000-4000-8000-000000000002';
@@ -92,8 +94,11 @@ insert into public.shop_telegram(shop_id,link_code,chat_id) values ('a0000000-00
 set local role anon;
 select set_config('request.jwt.claim.sub','',true);
 select is((select order_total from public.create_order('b0000000-0000-4000-8000-000000000002','[{"id":"b0000000-0000-4000-8000-000000000004","qty":1,"variant":"k2"}]','Buyer','77055555555','','',(now() at time zone 'Asia/Almaty')::date + 5,'18:00')),180,'variant price is charged');
+select throws_like($$select public.create_order('b0000000-0000-4000-8000-000000000002','[{"id":"b0000000-0000-4000-8000-000000000004","qty":1,"variant":"k1"}]','Buyer','77055555555','','',(now() at time zone 'Asia/Almaty')::date + 5,null)$$,'%items unavailable%','sold out variant is rejected');
 select throws_like($$select public.create_order('b0000000-0000-4000-8000-000000000002','[{"id":"b0000000-0000-4000-8000-000000000004","qty":1}]','Buyer','77055555555','','',(now() at time zone 'Asia/Almaty')::date + 5,null)$$,'%items unavailable%','variant is required when the product has variants');
 select throws_like($$select public.create_order('b0000000-0000-4000-8000-000000000002','[{"id":"b0000000-0000-4000-8000-000000000004","qty":1,"variant":"zz"}]','Buyer','77055555555','','',(now() at time zone 'Asia/Almaty')::date + 5,null)$$,'%items unavailable%','unknown variant rejected');
+select throws_like($$select public.create_order('b0000000-0000-4000-8000-000000000002','[{"id":"b0000000-0000-4000-8000-000000000004","qty":1,"variant":"k2","expected_price":120}]','Buyer','77055555555','','',(now() at time zone 'Asia/Almaty')::date + 5,null)$$,'%price changed%','stale variant price is rejected');
+select ok(not public.valid_variants('[{"id":"k2","title":"2 kg","price":180,"in_stock":"false"}]'),'availability must be a JSON boolean');
 select throws_like($$select public.create_order('b0000000-0000-4000-8000-000000000002','[{"id":"b0000000-0000-4000-8000-000000000003","qty":1,"variant":"k1"}]','Buyer','77055555555','','',(now() at time zone 'Asia/Almaty')::date + 5,null)$$,'%items unavailable%','variant on a product without variants rejected');
 select throws_like($$select public.create_order('b0000000-0000-4000-8000-000000000002','[{"id":"b0000000-0000-4000-8000-000000000003","qty":1}]','Buyer','77055555555','','')$$,'%date required%','date is required when the shop needs lead time');
 select throws_like($$select public.create_order('b0000000-0000-4000-8000-000000000002','[{"id":"b0000000-0000-4000-8000-000000000003","qty":1}]','Buyer','77055555555','','',(now() at time zone 'Asia/Almaty')::date,null)$$,'%date too early%','date inside the lead time rejected');
@@ -207,6 +212,61 @@ reset role;
 set local role anon;
 select is((select order_status from public.get_order_status(current_setting('dukenai.status_code'))), 'done', 'buyer sees the new status');
 reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','b0000000-0000-4000-8000-000000000001',true);
+select throws_like($$update public.orders set status='confirmed' where public_code=current_setting('dukenai.status_code')$$, '%invalid order status transition%', 'a completed order cannot be confirmed again');
+select lives_ok($$update public.orders set status='new' where public_code=current_setting('dukenai.status_code')$$, 'seller reopens the order');
+select lives_ok($$update public.orders set status='confirmed' where public_code=current_setting('dukenai.status_code')$$, 'seller confirms the order');
+reset role;
+set local role anon;
+select is((select order_status from public.get_order_status(current_setting('dukenai.status_code'))), 'confirmed', 'buyer sees the confirmed status');
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','b0000000-0000-4000-8000-000000000001',true);
+select lives_ok($$update public.orders set status='done' where public_code=current_setting('dukenai.status_code')$$, 'seller completes the confirmed order');
+reset role;
+
+-- Способы получения: отключённый способ сервер не принимает.
+update public.shops set pickup_enabled = false where id = 'b0000000-0000-4000-8000-000000000002';
+set local role anon;
+select throws_like($$select * from public.create_order('b0000000-0000-4000-8000-000000000002','[{"id":"b0000000-0000-4000-8000-000000000003","qty":1}]','Fulfil Buyer','77055555557','Самовывоз','',(now() at time zone 'Asia/Almaty')::date + 30)$$, '%fulfillment not available%', 'disabled pickup is rejected by the server');
+select lives_ok($$select * from public.create_order('b0000000-0000-4000-8000-000000000002','[{"id":"b0000000-0000-4000-8000-000000000003","qty":1}]','Fulfil Buyer','77055555557','ул. Абая 1','',(now() at time zone 'Asia/Almaty')::date + 30)$$, 'delivery still works when pickup is off');
+reset role;
+update public.shops set pickup_enabled = true, delivery_enabled = false where id = 'b0000000-0000-4000-8000-000000000002';
+set local role anon;
+select throws_like($$select * from public.create_order('b0000000-0000-4000-8000-000000000002','[{"id":"b0000000-0000-4000-8000-000000000003","qty":1}]','Fulfil Buyer','77055555558','ул. Абая 1','',(now() at time zone 'Asia/Almaty')::date + 30)$$, '%fulfillment not available%', 'disabled delivery is rejected by the server');
+select lives_ok($$select * from public.create_order('b0000000-0000-4000-8000-000000000002','[{"id":"b0000000-0000-4000-8000-000000000003","qty":1}]','Fulfil Buyer','77055555558','Самовывоз','',(now() at time zone 'Asia/Almaty')::date + 30)$$, 'pickup works when delivery is off');
+reset role;
+update public.shops set delivery_enabled = true where id = 'b0000000-0000-4000-8000-000000000002';
+
+-- Черновик «Фото полки»: виден и меняется только владельцем магазина.
+set local role authenticated;
+select set_config('request.jwt.claim.sub','b0000000-0000-4000-8000-000000000001',true);
+select lives_ok($$insert into public.shelf_drafts(shop_id, payload) values ('b0000000-0000-4000-8000-000000000002', '{"items":[]}')$$, 'owner saves a shelf draft');
+select is((select count(*)::integer from public.shelf_drafts), 1, 'owner sees the draft');
+select set_config('request.jwt.claim.sub','a0000000-0000-4000-8000-000000000001',true);
+select is((select count(*)::integer from public.shelf_drafts), 0, 'another seller does not see the draft');
+select throws_like($$insert into public.shelf_drafts(shop_id, payload) values ('b0000000-0000-4000-8000-000000000002', '{}') on conflict (shop_id) do update set payload = excluded.payload$$, '%row-level security%', 'another seller cannot write into it');
+reset role;
+set local role anon;
+select throws_like($$select count(*) from public.shelf_drafts$$, '%permission denied%', 'anonymous cannot read drafts');
+reset role;
+
+-- Подборки: читают все, меняет владелец, не больше 20 на магазин.
+set local role authenticated;
+select set_config('request.jwt.claim.sub','b0000000-0000-4000-8000-000000000001',true);
+select lives_ok($$insert into public.collections(shop_id, title, product_ids) values ('b0000000-0000-4000-8000-000000000002', 'Новинки', array['b0000000-0000-4000-8000-000000000003']::uuid[])$$, 'owner creates a collection');
+select set_config('request.jwt.claim.sub','a0000000-0000-4000-8000-000000000001',true);
+select throws_like($$insert into public.collections(shop_id, title, product_ids) values ('b0000000-0000-4000-8000-000000000002', 'Чужая', array['b0000000-0000-4000-8000-000000000003']::uuid[])$$, '%row-level security%', 'another seller cannot create a collection');
+reset role;
+set local role anon;
+select is((select count(*)::integer from public.collections), 1, 'anyone can read collections');
+select throws_like($$insert into public.collections(shop_id, title, product_ids) values ('b0000000-0000-4000-8000-000000000002', 'Аноним', array['b0000000-0000-4000-8000-000000000003']::uuid[])$$, '%permission denied%', 'anonymous cannot create a collection');
+reset role;
+select throws_like($$insert into public.collections(shop_id, title, product_ids) values ('b0000000-0000-4000-8000-000000000002', '', array['b0000000-0000-4000-8000-000000000003']::uuid[])$$, '%collections_title_check%', 'an empty title is rejected');
+insert into public.collections(shop_id, title, product_ids) select 'b0000000-0000-4000-8000-000000000002', 'Ещё ' || i, array['b0000000-0000-4000-8000-000000000003']::uuid[] from generate_series(1, 19) i;
+select throws_like($$insert into public.collections(shop_id, title, product_ids) values ('b0000000-0000-4000-8000-000000000002', 'Лишняя', array['b0000000-0000-4000-8000-000000000003']::uuid[])$$, '%collection limit%', 'a shop has at most 20 collections');
+delete from public.collections where shop_id = 'b0000000-0000-4000-8000-000000000002';
 
 insert into auth.users(id,email) values ('c0000000-0000-4000-8000-000000000001','rls-c@example.test');
 insert into public.shops(id,owner_id,name,slug,whatsapp) values ('c0000000-0000-4000-8000-000000000002','c0000000-0000-4000-8000-000000000001','Shop C','rls-shop-c','77033333334');

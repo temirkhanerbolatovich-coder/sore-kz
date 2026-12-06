@@ -7,7 +7,8 @@ export type Art =
   | "cups" | "slippers" | "dombra" | "shanyrak" | "rug"
   | "bucket" | "sofa" | "window" | "carpet"
   | "soap" | "tube" | "jar" | "balm" | "bottle"
-  | "kazy" | "kurt" | "kumys" | "honey" | "smetana" | "irimshik" | "shuzhuk";
+  | "kazy" | "kurt" | "kumys" | "honey" | "smetana" | "irimshik" | "shuzhuk"
+  | "dress" | "jacket" | "sweater" | "jeans" | "kidsuit";
 
 type Palette = { bg: string; accent?: string };
 
@@ -145,6 +146,28 @@ const ART: Record<Art, (p: Palette) => string> = {
   shuzhuk: () =>
     plate() +
     [[0, "#922b21"], [14, "#7b241c"]].map(([r, c], i) => `<g transform="rotate(${-18 + Number(r)} 300 360)"><rect x="110" y="${320 + i * 40}" width="380" height="64" rx="32" fill="${c}"/><g fill="#f5b7b1" opacity=".7"><circle cx="190" cy="${345 + i * 40}" r="6"/><circle cx="270" cy="${360 + i * 40}" r="5"/><circle cx="350" cy="${342 + i * 40}" r="6"/><circle cx="420" cy="${358 + i * 40}" r="5"/></g></g>`).join(""),
+  dress: ({ accent = "#b5495b" }) =>
+    shadow(520, 130) +
+    `<path d="M300 90v40" stroke="#6b5d52" stroke-width="10" stroke-linecap="round"/><path d="M300 126 190 170h220z" fill="none" stroke="#6b5d52" stroke-width="10" stroke-linejoin="round"/>` +
+    `<path d="M262 190h76l14 70 52 250H196l52-250z" fill="${accent}"/><path d="M262 190h76l-6 40h-64z" fill="#000" opacity=".12"/><rect x="236" y="258" width="128" height="16" rx="8" fill="#000" opacity=".15"/>`,
+  jacket: ({ accent = "#3f5d7a" }) =>
+    shadow(520, 150) +
+    `<path d="M300 90v36" stroke="#6b5d52" stroke-width="10" stroke-linecap="round"/><path d="M300 124 180 168h240z" fill="none" stroke="#6b5d52" stroke-width="10" stroke-linejoin="round"/>` +
+    `<path d="M230 180h140l70 50-24 120-34-14v174H218V336l-34 14-24-120z" fill="${accent}"/><path d="M300 190v324" stroke="#fff" stroke-width="6" opacity=".6"/>` +
+    `<path d="M210 290h180M214 380h172M218 460h164" stroke="#000" stroke-width="8" opacity=".14"/>`,
+  sweater: ({ accent = "#c9a27a" }) =>
+    shadow(500, 190) +
+    `<path d="M200 150h60q40 40 80 0h60l110 90-40 70-50-30v200H180V280l-50 30-40-70z" fill="${accent}"/>` +
+    `<path d="M260 150q40 40 80 0" fill="none" stroke="#000" stroke-width="10" opacity=".18"/><path d="M180 462h240" stroke="#000" stroke-width="16" opacity=".12"/>` +
+    `<path d="M210 330v110M250 330v110M290 330v110M330 330v110M370 330v110" stroke="#000" stroke-width="6" opacity=".08"/>`,
+  jeans: ({ accent = "#3b5b8a" }) =>
+    shadow(530, 150) +
+    `<path d="M200 90h200l30 440H320l-20-250-20 250H170z" fill="${accent}"/><rect x="200" y="90" width="200" height="34" fill="#000" opacity=".16"/>` +
+    `<path d="M300 124v156" stroke="#fff" stroke-width="5" opacity=".5"/><path d="M210 170h56M334 170h56" stroke="#fff" stroke-width="5" stroke-dasharray="10 8" opacity=".5"/>`,
+  kidsuit: ({ accent = "#e08a9a" }) =>
+    shadow(500, 180) +
+    `<path d="M215 150h50q35 34 70 0h50l80 70-34 52-40-24v140H210V248l-40 24-34-52z" fill="${accent}"/><path d="M200 400h200v100H200z" fill="#6b8fb5"/>` +
+    `<circle cx="300" cy="300" r="26" fill="#fff" opacity=".85"/><path d="m300 284 6 12 14 2-10 10 3 14-13-7-13 7 3-14-10-10 14-2z" fill="${accent}"/>`,
 };
 
 export function artSvg(art: Art, palette: Palette): string {

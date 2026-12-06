@@ -13,7 +13,7 @@ export const SLUG_RE = /^[a-z0-9][a-z0-9-]{2,29}$/;
 
 /** Адреса демо-магазинов SÖRE (scripts/seed-demo-shops.ts): не индексируются, продавцу недоступны. */
 export const DEMO_SLUG_PREFIX = "demo-";
-export const isDemoSlug = (slug: string) => slug.startsWith(DEMO_SLUG_PREFIX);
+export const isDemoSlug = (slug: string) => slug === "demo" || slug.startsWith(DEMO_SLUG_PREFIX);
 
 /** «Сладкий дом Алии» → «sladkiy-dom-alii» */
 export function slugify(input: string): string {

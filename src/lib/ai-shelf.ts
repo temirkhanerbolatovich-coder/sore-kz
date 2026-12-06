@@ -22,6 +22,7 @@ export type { BBox };
 
 export type ShelfItem = {
   title: string;
+  title_kz?: string;
   description_ru: string;
   description_kz: string;
   category: string;
@@ -33,10 +34,11 @@ export type ShelfItem = {
 export function buildShelfPrompt(categories: string[] = []): string {
   return `Ты помогаешь продавцу из Казахстана выложить товары с одной фотографии полки или витрины.
 Найди на фото отдельные товары для продажи, не больше ${MAX_SHELF_ITEMS}. Верни ТОЛЬКО JSON без пояснений и без markdown:
-{"items": [{"title": string, "description_ru": string, "description_kz": string, "category": string, "box": [x1, y1, x2, y2], "price": number | null}]}
+{"items": [{"title": string, "title_kz": string, "description_ru": string, "description_kz": string, "category": string, "box": [x1, y1, x2, y2], "price": number | null}]}
 Правила:
 - box: рамка вокруг видимого товара в долях ширины и высоты кадра, числа от 0 до 1. x1, y1 — левый верхний угол, x2, y2 — правый нижний. Одна рамка на товар. Несколько одинаковых товаров рядом (ряд одинаковых бутылок) — это один товар с одной рамкой вокруг всего ряда.
 - title: короткое название на русском, до 60 символов. Называй то, что видно; бренд пиши, только если он чётко читается на упаковке.
+- title_kz: то же название на казахском, без добавления фактов. Если не уверен в переводе, оставь пустым.
 - description_ru и description_kz: одно предложение на русском и на казахском, только то, что видно: упаковка, цвет, форма.
 - Не выдумывай факты: состав, вкус, вес, объём, размер, срок, «домашний», «свежий», если этого не видно на упаковке.
 - price: только если цена ИМЕННО этого товара чётко видна на ценнике на фото — целое число в тенге. Иначе null. Не оценивай цену сам.
@@ -116,9 +118,11 @@ export function parseShelf(text: string): ShelfItem[] | null {
     if (!bbox) continue;
     if (items.some((kept) => iou(kept.bbox, bbox) > DUPLICATE_IOU)) continue;
     const title = str(r.title, 120);
+    const titleKz = str(r.title_kz, 120);
     const descriptionKz = str(r.description_kz, 1000);
     items.push({
       title: title === "Товар" ? "" : title,
+      ...(titleKz && kzUsable(titleKz) ? { title_kz: titleKz } : {}),
       description_ru: str(r.description_ru, 1000),
       // Слабая модель могла ответить «казахским» латиницей: лучше пустое поле, чем мусор.
       description_kz: kzUsable(descriptionKz) ? descriptionKz : "",

@@ -1,7 +1,8 @@
-// Шесть вымышленных демо-магазинов: типичный малый бизнес Казахстана. Совпадения с реальными магазинами случайны.
+// Вымышленные демо-магазины: типичный малый бизнес Казахстана. Совпадения с реальными магазинами случайны.
 // Цены ориентировочные (тенге, ноябрь 2026). Витрина сама помечает их как демо по адресу demo-….
 // Фото со стока Pexels (лицензия Pexels: бесплатно, в том числе для коммерции, без указания автора), без чужих брендов.
 import type { Art } from "./art";
+import { CLOTHING_SHOPS } from "./clothing";
 
 export type DemoProduct = {
   title: string;
@@ -24,6 +25,8 @@ export type DemoShop = {
   hours: string;
   about: string;
   lead_days: number;
+  /** Режим записи (услуги): вместо корзины заявка на дату и время. */
+  booking?: boolean;
   /** Условия оплаты и доставки (видны покупателям, до 300 символов). */
   payment: string;
   delivery: string;
@@ -35,7 +38,7 @@ export type DemoShop = {
 
 // Пометку «демо» показывает сама витрина для адресов demo-… (src/components/demo-notice.tsx).
 
-export const DEMO_SHOPS: DemoShop[] = [
+const BASE_SHOPS: DemoShop[] = [
   {
     slug: "demo-bauyrsak",
     name: "Бауырсақ үйі",
@@ -43,7 +46,7 @@ export const DEMO_SHOPS: DemoShop[] = [
     address: "Ауэзовский район, самовывоз",
     hours: "Каждый день 8:00–20:00",
     about: "Домашняя выпечка по семейным рецептам: баурсаки, самса, табанан и торты к празднику.",
-    lead_days: 0,
+    lead_days: 1,
     payment: "Kaspi-перевод или наличными при получении",
     delivery: "По городу от 1000 ₸, самовывоз бесплатно",
     bg: "#f3e2cf",
@@ -158,6 +161,7 @@ export const DEMO_SHOPS: DemoShop[] = [
     hours: "Пн–Сб 8:00–20:00",
     about: "Уборка квартир и домов, химчистка мебели и ковров на дому. Своя химия и техника.",
     lead_days: 1,
+    booking: true,
     payment: "Kaspi-перевод после выполнения работ",
     delivery: "Выезжаем по городу, стоимость выезда входит в услугу",
     bg: "#dff1f0",
@@ -253,3 +257,6 @@ export const DEMO_SHOPS: DemoShop[] = [
     ],
   },
 ];
+
+/** Шесть общих демо-магазинов и витрины магазинов одежды (scripts/demo-shops/clothing.ts). */
+export const DEMO_SHOPS: DemoShop[] = [...BASE_SHOPS, ...CLOTHING_SHOPS];

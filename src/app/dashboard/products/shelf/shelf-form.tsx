@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { Spinner } from "@/components/spinner";
 import { useStatefulAction } from "@/lib/use-stateful-action";
@@ -11,7 +11,7 @@ import type { BBox } from "@/lib/bbox";
 import { shelfReviewReason } from "@/lib/shelf-review";
 import { ShelfFrames } from "@/components/shelf-frames";
 import { AiIcon, CameraIcon, CheckIcon } from "@/components/icons";
-import { discardShelf, saveShelf, type ShelfState } from "./actions";
+import { discardShelf, saveShelf, saveShelfDraft, type ShelfDraftPayload, type ShelfState } from "./actions";
 import { useTr } from "@/components/ui-lang";
 import { FocusAlert } from "@/components/focus-alert";
 
@@ -19,6 +19,7 @@ type Draft = {
   key: number;
   photoUrl: string | null;
   title: string;
+  titleKz: string;
   descRu: string;
   descKz: string;
   category: string;
@@ -31,6 +32,7 @@ type Draft = {
 
 type ApiItem = {
   title: string;
+  title_kz?: string;
   description_ru: string;
   description_kz: string;
   category: string;
@@ -39,28 +41,73 @@ type ApiItem = {
   photo_url: string | null;
 };
 
-type Phase = "pick" | "upload" | "ai" | "drafts";
+type Phase = "resume" | "pick" | "upload" | "ai" | "drafts";
+type SaveStatus = "saved" | "saving" | "error";
+
+/** Карточка готова к публикации: выбрана, есть название, цена подтверждена или «По запросу». */
+const isReady = (d: Draft) => d.selected && Boolean(d.title.trim()) && (d.mode === "request" || (!d.review && Number(d.price) > 0));
 
 const initial: ShelfState = {};
 
 /** Одно фото полки → ИИ находит товары → продавец правит черновики → публикует выбранные. */
-export function ShelfForm({ slots }: { slots: number }) {
+export function ShelfForm({ slots, draft, published }: { slots: number; draft: { payload: ShelfDraftPayload; updatedAt: string } | null; published: number }) {
   const tr = useTr();
   const [state, onSubmit, saving] = useStatefulAction(saveShelf, initial);
-  const [phase, setPhase] = useState<Phase>("pick");
+  const [phase, setPhase] = useState<Phase>(draft ? "resume" : "pick");
   const [source, setSource] = useState("");
   const [drafts, setDrafts] = useState<Draft[]>([]);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState(published ? tr(`Опубликовано товаров: ${published}. Остальные карточки сохранены в черновике.`, `Жарияланған тауар: ${published}. Қалған карточкалар нобайда сақталды.`) : "");
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>("saved");
+  const dirty = useRef(false);
   const [highlighted, setHighlighted] = useState<number>();
   const cards = useRef<(HTMLLIElement | null)[]>([]);
   const prices = useRef<(HTMLInputElement | null)[]>([]);
   const framesRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
-  useUnsavedGuard(phase !== "pick" && !saving);
+  useUnsavedGuard((phase === "upload" || phase === "ai" || (phase === "drafts" && saveStatus !== "saved")) && !saving);
 
   const selectedCount = drafts.filter((d) => d.selected).length;
-  const patch = (key: number, change: Partial<Draft>) => setDrafts((list) => list.map((d) => (d.key === key ? { ...d, ...change } : d)));
+  const patch = (key: number, changes: Partial<Draft>) => change((list) => list.map((d) => (d.key === key ? { ...d, ...changes } : d)));
+
+  // Автосохранение черновика через секунду после последней правки.
+  useEffect(() => {
+    if (phase !== "drafts" || !source || !dirty.current) return;
+    const timer = setTimeout(() => {
+      setSaveStatus("saving");
+      saveShelfDraft(JSON.stringify({ source_photo_url: source, items: drafts }))
+        .then((ok) => setSaveStatus(ok ? "saved" : "error"))
+        .catch(() => setSaveStatus("error"));
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [phase, source, drafts]);
+
+  function change(update: (list: Draft[]) => Draft[]) {
+    dirty.current = true;
+    setSaveStatus("saving");
+    setDrafts(update);
+  }
+
+  function resume() {
+    if (!draft) return;
+    let left = slots;
+    dirty.current = false;
+    setSource(draft.payload.source_photo_url);
+    setDrafts(draft.payload.items.map((item) => {
+      const selected = item.selected && left > 0;
+      if (selected) left--;
+      return { ...item, selected };
+    }));
+    setSaveStatus("saved");
+    setPhase("drafts");
+  }
+
+  async function dropDraft() {
+    const files = [draft?.payload.source_photo_url, ...(draft?.payload.items.map((i) => i.photoUrl) ?? [])].filter((u): u is string => Boolean(u));
+    await discardShelf(files).catch(() => undefined);
+    setMessage("");
+    setPhase("pick");
+  }
 
   function focusCard(index: number) {
     setHighlighted(index);
@@ -76,7 +123,7 @@ export function ShelfForm({ slots }: { slots: number }) {
 
   function selectAll(selected: boolean) {
     setMessage(selected && drafts.length > slots ? tr(`Выбраны первые ${slots}: больше не позволяет лимит.`, `Алғашқы ${slots} таңдалды: шек көбірек қосуға рұқсат бермейді.`) : "");
-    setDrafts((list) => list.map((draft, index) => ({ ...draft, selected: selected && index < slots })));
+    change((list) => list.map((draft, index) => ({ ...draft, selected: selected && index < slots })));
   }
 
   function nextPrice(event: React.KeyboardEvent<HTMLInputElement>, index: number) {
@@ -92,6 +139,8 @@ export function ShelfForm({ slots }: { slots: number }) {
     setPhase("pick");
     setSource("");
     setDrafts([]);
+    dirty.current = false;
+    setSaveStatus("saved");
   }
 
   async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
@@ -136,6 +185,7 @@ export function ShelfForm({ slots }: { slots: number }) {
             key: i,
             photoUrl: item.photo_url,
             title: item.title,
+            titleKz: item.title_kz ?? "",
             descRu: item.description_ru,
             descKz: item.description_kz,
             category: item.category,
@@ -147,6 +197,8 @@ export function ShelfForm({ slots }: { slots: number }) {
           };
         }),
       );
+      dirty.current = true;
+      setSaveStatus("saving");
       setPhase("drafts");
     } catch (error) {
       if (controller.signal.aborted) return;
@@ -175,13 +227,17 @@ export function ShelfForm({ slots }: { slots: number }) {
     patch(draft.key, { selected: !draft.selected });
   }
 
-  const chosen = drafts.filter((d) => d.selected);
-  const invalid = chosen.length === 0 || chosen.some((d) => !d.title.trim() || (d.mode === "fixed" && !(Number(d.price) > 0)));
+  const ready = drafts.filter(isReady);
+  const notReady = drafts.filter((d) => d.selected && !isReady(d));
+  const reviewCount = drafts.filter((d) => d.selected && d.mode === "fixed" && d.review).length;
+  const invalid = ready.length === 0;
   const payload = JSON.stringify({
     source_photo_url: source,
-    items: chosen.map((d) => ({
+    remaining: notReady.length ? { source_photo_url: source, items: notReady.map((d) => ({ ...d, selected: true })) } : null,
+    items: ready.map((d) => ({
       photo_url: d.photoUrl,
       title: d.title,
+      title_kz: d.titleKz,
       description_ru: d.descRu,
       description_kz: d.descKz,
       category: d.category,
@@ -203,6 +259,15 @@ export function ShelfForm({ slots }: { slots: number }) {
           <p className="card p-4 text-body leading-relaxed text-muted">
             {tr("Бесплатный лимит товаров исчерпан. Удалите ненужные позиции, чтобы добавить новые.", "Тегін тауар шегі таусылды. Жаңаларын қосу үшін қажетсіз позицияларды жойыңыз.")}
           </p>
+        ) : phase === "resume" && draft ? (
+          <div className="card flex flex-col gap-3 p-5">
+            <p className="text-lg font-bold">{tr("У вас есть незавершённая полка", "Сізде аяқталмаған сөре бар")}</p>
+            <p className="text-body leading-relaxed text-muted">
+              {tr(`Карточек в черновике: ${draft.payload.items.length}. Сохранено ${new Date(draft.updatedAt).toLocaleString("ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}.`, `Нобайдағы карточка: ${draft.payload.items.length}. Сақталған уақыты: ${new Date(draft.updatedAt).toLocaleString("kk-KZ", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}.`)}
+            </p>
+            <button type="button" className="btn-accent h-12 w-full" onClick={resume}>{tr("Продолжить", "Жалғастыру")}</button>
+            <button type="button" className="btn-outline h-12 w-full" onClick={() => void dropDraft()}>{tr("Удалить и начать заново", "Жойып, қайта бастау")}</button>
+          </div>
         ) : phase === "pick" ? (
           <>
             <div className="card icon-host flex flex-col items-center gap-3 p-6 text-center">
@@ -265,6 +330,20 @@ export function ShelfForm({ slots }: { slots: number }) {
             <button type="button" className="btn-outline" onClick={() => selectAll(true)}>{tr("Выбрать все", "Барлығын таңдау")}</button>
             <button type="button" className="btn-outline" onClick={() => selectAll(false)}>{tr("Снять все", "Барлығын алып тастау")}</button>
           </div>
+          {reviewCount > 0 && (
+            <div role="group" aria-label={tr("Проверка цен", "Бағаларды тексеру")} className="card flex flex-col gap-2 p-3">
+              <p className="text-sm font-semibold">{tr(`Цен с ценников на проверке: ${reviewCount}`, `Тексеруді күтетін баға белгілері: ${reviewCount}`)}</p>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className="btn-outline min-h-11 px-3 text-sm" onClick={() => change((list) => list.map((d) => (d.mode === "fixed" && d.review && Number(d.price) > 0 ? { ...d, review: false } : d)))}>
+                  {tr("Подтвердить все цены", "Барлық бағаны растау")}
+                </button>
+                <button type="button" className="btn-outline min-h-11 px-3 text-sm" onClick={() => change((list) => list.map((d) => (d.mode === "fixed" && d.review ? { ...d, mode: "request", review: false, price: "" } : d)))}>
+                  {tr("Остальным поставить «По запросу»", "Қалғандарына «Сұраныс бойынша» қою")}
+                </button>
+              </div>
+              <p className="text-caption text-muted">{tr("Проверьте цены на снимке полки. Подтверждение ставится сразу всем.", "Бағаларды сөре суретінен тексеріңіз. Растау барлығына бірден қойылады.")}</p>
+            </div>
+          )}
           <ul className="flex flex-col gap-3">
             {drafts.map((d, index) => (
               <li
@@ -303,6 +382,14 @@ export function ShelfForm({ slots }: { slots: number }) {
                       maxLength={120}
                       value={d.title}
                       onChange={(e) => patch(d.key, { title: e.target.value })}
+                      className="input h-11"
+                    />
+                    <input
+                      aria-label={`${tr("Название на казахском", "Қазақша атауы")} ${index + 1}`}
+                      placeholder={tr("Название на казахском", "Қазақша атауы")}
+                      maxLength={120}
+                      value={d.titleKz}
+                      onChange={(e) => patch(d.key, { titleKz: e.target.value })}
                       className="input h-11"
                     />
                     <input
@@ -356,7 +443,12 @@ export function ShelfForm({ slots }: { slots: number }) {
                   )}
                 </div>
                 {d.review && d.mode === "fixed" && (
-                  <p className="text-caption font-semibold text-accent-dark">{tr("Цену прочитали с ценника — проверьте её.", "Бағаны бағалық белгіден оқыдық — тексеріңіз.")}</p>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-caption font-semibold text-accent-dark">{tr("Цену прочитали с ценника — проверьте её.", "Бағаны бағалық белгіден оқыдық — тексеріңіз.")}</p>
+                    <button type="button" aria-label={`${tr("Подтвердить цену", "Бағаны растау")} ${index + 1}`} className="min-h-11 text-sm font-bold underline" onClick={() => patch(d.key, { review: false })}>
+                      {tr("Подтвердить цену", "Бағаны растау")}
+                    </button>
+                  </div>
                 )}
               </li>
             ))}
@@ -373,20 +465,29 @@ export function ShelfForm({ slots }: { slots: number }) {
         {phase === "drafts" && (
           <>
             <button type="submit" disabled={saving || invalid} className="btn-accent inline-flex h-14 w-full items-center justify-center gap-2 text-lg disabled:opacity-60">
-              {saving && <Spinner />}{saving ? tr("Публикуем…", "Жарияланып жатыр…") : `${tr("Опубликовать выбранные", "Таңдалғандарды жариялау")} (${selectedCount})`}
+              {saving && <Spinner />}{saving ? tr("Публикуем…", "Жарияланып жатыр…") : `${tr("Опубликовать готовые", "Дайындарын жариялау")} (${ready.length})`}
             </button>
-            {invalid && selectedCount > 0 && (
-              <p className="text-center text-caption text-muted">{tr("Укажите название у каждого выбранного товара и цену там, где выбрана «Точная».", "Әрбір таңдалған тауарға атау, ал «Нақты» таңдалған жерге баға көрсетіңіз.")}</p>
+            {notReady.length > 0 && (
+              <p className="text-center text-caption text-muted">{tr(`Не готовы: ${notReady.length}. Укажите название и подтвердите цену, иначе они останутся в черновике.`, `Дайын емес: ${notReady.length}. Атауын көрсетіп, бағаны растаңыз, әйтпесе олар нобайда қалады.`)}</p>
             )}
+            {ready.length === 0 && selectedCount === 0 && (
+              <p className="text-center text-caption text-muted">{tr("Отметьте хотя бы один товар.", "Кемінде бір тауарды белгілеңіз.")}</p>
+            )}
+            <p role="status" className="text-center text-caption text-muted">{saveStatus === "saved" ? tr("Черновик сохранён", "Нобай сақталды") : saveStatus === "saving" ? tr("Сохраняем черновик…", "Нобай сақталуда…") : tr("Не удалось сохранить черновик. Проверьте интернет.", "Нобайды сақтау мүмкін болмады. Интернетті тексеріңіз.")}</p>
           </>
         )}
-        {phase === "pick" ? (
+        {phase === "pick" || phase === "resume" || phase === "drafts" ? (
           <Link href="/dashboard" className="btn-outline h-12 w-full">
-            {tr("Назад", "Артқа")}
+            {phase === "drafts" ? tr("Выйти, черновик сохранится", "Шығу, нобай сақталады") : tr("Назад", "Артқа")}
           </Link>
         ) : (
           <button type="button" onClick={() => void cancel()} disabled={saving} className="btn-outline h-12 w-full">
             {tr("Отмена", "Бас тарту")}
+          </button>
+        )}
+        {phase === "drafts" && (
+          <button type="button" onClick={() => void cancel()} disabled={saving} className="min-h-11 text-sm font-semibold text-muted underline">
+            {tr("Удалить черновик", "Нобайды жою")}
           </button>
         )}
       </div>

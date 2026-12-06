@@ -58,3 +58,6 @@ next-env.d.ts
 /AGENTS.md
 /.claude/
 .env*.local
+
+# демо-витрины с названиями реальных магазинов (локально)
+/scripts/demo-shops/local-shops.ts

@@ -174,8 +174,9 @@ export function createSoreBot(token: string, options: SoreBotOptions = {}): Bot 
     if (!shop) return;
     const orders = await recentOrders(admin(), shop.id, 5);
     const keyboard: InlineKeyboard = orders
-      .filter((o) => o.status === "new")
+      .filter((o) => o.status === "new" || o.status === "confirmed")
       .map((o) => [
+        ...(o.status === "new" ? [{ text: `👍 №${o.number} подтвердить`, callback_data: orderActionData(o.id, "confirmed") }] : []),
         { text: `✅ №${o.number} выполнен`, callback_data: orderActionData(o.id, "done") },
         { text: `✖️ №${o.number} отменить`, callback_data: orderActionData(o.id, "cancelled") },
       ]);
@@ -311,10 +312,10 @@ export function createSoreBot(token: string, options: SoreBotOptions = {}): Bot 
     if (action.kind === "order") {
       const number = await setOrderStatusFromChat(db, chatId, action.orderId, action.status);
       if (number === null) {
-        await ctx.answerCallbackQuery({ text: "Заказ не найден в вашем магазине", show_alert: true });
+        await ctx.answerCallbackQuery({ text: "Заказ не найден в вашем магазине или его статус уже изменён", show_alert: true });
         return;
       }
-      const label = action.status === "done" ? "выполнен ✅" : "отменён ✖️";
+      const label = action.status === "confirmed" ? "подтверждён 👍" : action.status === "done" ? "выполнен ✅" : "отменён ✖️";
       await ctx.answerCallbackQuery({ text: `Заказ №${number} ${label}` });
       await ctx.reply(`Заказ №${number} ${label}`);
       return;

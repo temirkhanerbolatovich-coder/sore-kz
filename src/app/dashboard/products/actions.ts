@@ -8,7 +8,7 @@ import { removeUnusedPhoto } from "@/lib/photo-cleanup";
 import { ownedPhotoPath } from "@/lib/photos";
 import { invalidateShop } from "@/lib/shop-data";
 import { productLimit } from "@/lib/types";
-import { newVariantId } from "@/lib/variants";
+import { newVariantId, type Variant } from "@/lib/variants";
 import { getUiLang, tr } from "@/lib/ui-lang";
 
 export type ProductState = { error?: string };
@@ -17,6 +17,7 @@ const text = (max: number) => z.string().trim().max(max).optional();
 
 const schema = z.object({
   title: z.string().trim().min(1, "title-empty").max(120, "title-long"),
+  title_kz: text(120),
   description_ru: text(1000),
   description_kz: text(1000),
   category: text(60),
@@ -30,6 +31,7 @@ export async function saveProduct(_prev: ProductState, formData: FormData): Prom
   const t = (ru: string, kz: string) => tr(lang, ru, kz);
   const parsed = schema.safeParse({
     title: formData.get("title") ?? "",
+    title_kz: formData.get("title_kz") ?? "",
     description_ru: formData.get("description_ru") ?? "",
     description_kz: formData.get("description_kz") ?? "",
     category: formData.get("category") ?? "",
@@ -46,7 +48,7 @@ export async function saveProduct(_prev: ProductState, formData: FormData): Prom
   const priceMode = rawMode === "from" || rawMode === "request" ? rawMode : "fixed";
   // «По запросу»: цену не вводят (в базе 0). Для «точной» и «от» нужна положительная цена.
   // Варианты (вес, размер): у каждого своё название и цена; базовая цена товара = самая низкая.
-  let variants: { id: string; title: string; price: number }[] = [];
+  let variants: Variant[] = [];
   try {
     const parsedVariants = z
       .array(
@@ -54,6 +56,7 @@ export async function saveProduct(_prev: ProductState, formData: FormData): Prom
           id: z.string().max(20).optional(),
           title: z.string().trim().min(1).max(40),
           price: z.coerce.number().int().min(1).max(100_000_000),
+          in_stock: z.boolean().optional(),
         }),
       )
       .max(10)
@@ -62,6 +65,7 @@ export async function saveProduct(_prev: ProductState, formData: FormData): Prom
       id: v.id && /^[a-zA-Z0-9_-]{1,20}$/.test(v.id) ? v.id : newVariantId(),
       title: v.title,
       price: v.price,
+      ...(v.in_stock === false ? { in_stock: false } : {}),
     }));
   } catch {
     return { error: t("Проверьте варианты: у каждого нужны название и цена в тенге.", "Нұсқаларды тексеріңіз: әрқайсысының атауы мен теңгедегі бағасы болуы керек.") };
@@ -80,6 +84,7 @@ export async function saveProduct(_prev: ProductState, formData: FormData): Prom
 
   const row = {
     title: d.title,
+    title_kz: d.title_kz || null,
     description_ru: d.description_ru || null,
     description_kz: d.description_kz || null,
     category: d.category || null,
@@ -162,6 +167,66 @@ export async function moveProduct(formData: FormData) {
   const { supabase, shop } = await requireShop();
   const { error } = await supabase.rpc("move_product", { p_shop: shop.id, p_product: String(formData.get("id")), p_direction: Number(formData.get("direction")) });
   if (error) throw new Error("Не удалось изменить порядок");
+  invalidateShop(shop.slug);
+  revalidatePath("/dashboard");
+}
+
+/** Быстрая правка цены в списке. Только для точной цены без вариантов: «от», «по запросу» и размеры правятся в карточке. */
+export async function quickPrice(formData: FormData) {
+  const id = String(formData.get("id") ?? "");
+  const raw = String(formData.get("price") ?? "").replace(/\s/g, "");
+  const price = /^\d{1,9}$/.test(raw) ? Number(raw) : NaN;
+  if (!Number.isInteger(price) || price < 1 || price > 100_000_000) throw new Error("Цена: целое число в тенге");
+  const { supabase, shop } = await requireShop();
+  const { data: product } = await supabase.from("products").select("price_mode,variants").eq("id", id).eq("shop_id", shop.id).single();
+  if (!product || product.price_mode !== "fixed" || (Array.isArray(product.variants) && product.variants.length > 0)) throw new Error("Цену этого товара нужно править в карточке");
+  const { error } = await supabase.from("products").update({ price, price_needs_review: false }).eq("id", id).eq("shop_id", shop.id);
+  if (error) throw new Error("Не удалось изменить цену");
+  invalidateShop(shop.slug);
+  revalidatePath("/dashboard");
+}
+
+/** Копия товара как скрытый черновик: продавец меняет название и открывает его на витрине. Фото общее, удаляется только вместе с последней ссылкой. */
+export async function duplicateProduct(formData: FormData) {
+  const id = String(formData.get("id") ?? "");
+  const { supabase, shop } = await requireShop();
+  const { data: p } = await supabase.from("products").select("*").eq("id", id).eq("shop_id", shop.id).single();
+  if (!p) throw new Error("Товар не найден");
+  const { count } = await supabase.from("products").select("id", { count: "exact", head: true }).eq("shop_id", shop.id);
+  if ((count ?? 0) >= productLimit(shop.pro_until)) throw new Error("Достигнут лимит товаров");
+  const { data: copy, error } = await supabase.from("products").insert({
+    shop_id: shop.id,
+    title: `${p.title} (копия)`.slice(0, 120),
+    title_kz: p.title_kz ? `${p.title_kz} (көшірме)`.slice(0, 120) : null,
+    description_ru: p.description_ru,
+    description_kz: p.description_kz,
+    category: p.category,
+    price: p.price,
+    price_mode: p.price_mode,
+    variants: p.variants,
+    photo_url: p.photo_url,
+    in_stock: p.in_stock,
+    is_hidden: true,
+    sort: count ?? 0,
+  }).select("id").single();
+  if (error || !copy) throw new Error("Не удалось создать копию");
+  invalidateShop(shop.slug);
+  revalidatePath("/dashboard");
+  redirect(`/dashboard/products/${copy.id}/edit`);
+}
+
+const BULK = { hide: { is_hidden: true }, show: { is_hidden: false }, stock: { in_stock: true }, out: { in_stock: false } } as const;
+
+/** Групповая правка: скрыть, показать, отметить наличие или отсутствие у выбранных товаров (до 100 за раз). */
+export async function bulkUpdate(formData: FormData) {
+  const op = String(formData.get("op") ?? "") as keyof typeof BULK;
+  if (!(op in BULK)) throw new Error("Неизвестное действие");
+  let ids: string[];
+  try { ids = z.array(z.string().uuid()).min(1).max(100).parse(JSON.parse(String(formData.get("ids") ?? "[]"))); }
+  catch { throw new Error("Выберите от 1 до 100 товаров"); }
+  const { supabase, shop } = await requireShop();
+  const { error } = await supabase.from("products").update(BULK[op]).in("id", ids).eq("shop_id", shop.id);
+  if (error) throw new Error("Не удалось изменить товары");
   invalidateShop(shop.slug);
   revalidatePath("/dashboard");
 }

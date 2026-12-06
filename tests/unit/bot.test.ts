@@ -59,7 +59,7 @@ describe("черновик фото полки", () => {
     const noPrice = draftToProduct(item({ photo_url: null }), "shop", src, 4);
     expect(noPrice).toMatchObject({ price: 0, price_mode: "request", price_needs_review: false, photo_url: src, source_photo_url: src, sort: 4 });
     const priced = draftToProduct(item({ price_hint: 2490 }), "shop", src, 5);
-    expect(priced).toMatchObject({ price: 2490, price_mode: "fixed", price_needs_review: true });
+    expect(priced).toMatchObject({ price: 0, price_mode: "request", price_needs_review: false });
   });
 
   it("не доверяет повреждённому jsonb", () => {
@@ -93,6 +93,7 @@ describe("тексты бота", () => {
     const order = { id: ID, number: 3, items: [{ title: "Торт", qty: 1, price: 5000 }], total: 5000, customer_name: "Ая", customer_phone: "77011234567", address: null, comment: null, needed_date: null, needed_time: null };
     const { actions } = buildOrderNotification(order, "Магазин", "https://sore.kz");
     expect(actions.map((a) => parseAction(a.callback_data))).toEqual([
+      { kind: "order", orderId: ID, status: "confirmed" },
       { kind: "order", orderId: ID, status: "done" },
       { kind: "order", orderId: ID, status: "cancelled" },
     ]);

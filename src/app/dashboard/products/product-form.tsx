@@ -50,8 +50,8 @@ export function ProductForm({ product, atLimit = false, proUrl = null, cap = FRE
         .map(([k]) => k),
     ),
   );
-  const [variants, setVariants] = useState<{ id: string; title: string; price: string }[]>(() =>
-    variantsOf(product ?? {}).map((v) => ({ id: v.id, title: v.title, price: String(v.price) })),
+  const [variants, setVariants] = useState<{ id: string; title: string; price: string; in_stock?: boolean }[]>(() =>
+    variantsOf(product ?? {}).map((v) => ({ ...v, price: String(v.price) })),
   );
   const [priceMode, setPriceMode] = useState<"fixed" | "from" | "request">(
     product?.price_mode === "from" || product?.price_mode === "request" ? product.price_mode : "fixed",
@@ -240,6 +240,9 @@ export function ProductForm({ product, atLimit = false, proUrl = null, cap = FRE
           </Field>
 
           <p className="text-sm text-muted">{tr("Название", "Атауы")}: {title.length}/120</p>
+          <Field label={tr("Название на казахском", "Қазақша атауы")} htmlFor="title_kz">
+            <input id="title_kz" name="title_kz" maxLength={120} defaultValue={product?.title_kz ?? ""} className="input" />
+          </Field>
           <h2 className="text-lg font-bold">{tr("Описание", "Сипаттама")}</h2>
           <Field label={tr("Описание · RU", "Сипаттама · RU")} htmlFor="description_ru">
             <textarea
@@ -332,7 +335,7 @@ export function ProductForm({ product, atLimit = false, proUrl = null, cap = FRE
               ) : (
                 <>
                   {variants.map((v, i) => (
-                    <div key={v.id} className="flex gap-2">
+                    <div key={v.id} className="grid grid-cols-[minmax(0,1fr)_7rem_2.75rem] gap-2">
                       <input
                         aria-label={`${tr("Название варианта", "Нұсқа атауы")} ${i + 1}`}
                         placeholder="1 кг"
@@ -359,6 +362,10 @@ export function ProductForm({ product, atLimit = false, proUrl = null, cap = FRE
                       >
                         ×
                       </button>
+                      <label className="col-span-full flex min-h-11 items-center gap-2 text-sm">
+                        <input type="checkbox" checked={v.in_stock !== false} onChange={(e) => setVariants((list) => list.map((entry) => entry.id === v.id ? { ...entry, in_stock: e.target.checked } : entry))} />
+                        {tr("Вариант в наличии", "Нұсқа қолда бар")}
+                      </label>
                     </div>
                   ))}
                   <div className="flex flex-wrap gap-x-5">

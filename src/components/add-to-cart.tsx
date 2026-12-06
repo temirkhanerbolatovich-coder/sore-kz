@@ -1,9 +1,9 @@
 "use client";
 
 import { lineKey, useCart, useShopLines } from "@/lib/cart";
-import { tFor, type Lang } from "@/lib/lang";
+import { productTitle, tFor, type Lang } from "@/lib/lang";
 import type { Product } from "@/lib/types";
-import type { Variant } from "@/lib/variants";
+import { availableProduct, type Variant } from "@/lib/variants";
 import { CartIcon, CheckIcon } from "@/components/icons";
 
 /** Кнопка «В корзину» и счётчик «− 1 +». Для товара с вариантами передаётся выбранный вариант. */
@@ -27,7 +27,7 @@ export function AddToCart({
   const qty = lines.find((l) => lineKey(l) === key)?.qty ?? 0;
   const t = tFor(lang, booking);
 
-  if (!product.in_stock) {
+  if (!availableProduct(product) || variant?.in_stock === false) {
     return (
       <div className="flex h-11 items-center justify-center rounded-xl bg-line text-sm font-bold text-muted">
         {t.out}
@@ -42,7 +42,7 @@ export function AddToCart({
         onClick={() =>
           add(slug, {
             id: product.id,
-            title: product.title,
+            title: productTitle(product, lang),
             price: variant?.price ?? product.price,
             photo: product.photo_url,
             variantId: variant?.id ?? null,
@@ -63,7 +63,7 @@ export function AddToCart({
       <button
         type="button"
         onClick={() => setQty(key, 0)}
-        aria-label={`${t.unselect}: ${product.title}`}
+        aria-label={`${t.unselect}: ${productTitle(product, lang)}`}
         className="flex h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-ink text-sm font-bold text-cream"
       >
         <CheckIcon size={18} />

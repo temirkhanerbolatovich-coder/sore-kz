@@ -12,7 +12,7 @@ export type CsvOrder = {
   total: number;
 };
 
-const STATUS: Record<string, string> = { new: "Новый", done: "Выполнен", cancelled: "Отменён" };
+const STATUS: Record<string, string> = { new: "Новый", confirmed: "Подтверждён", done: "Выполнен", cancelled: "Отменён" };
 const stamp = new Intl.DateTimeFormat("ru-RU", {
   timeZone: "Asia/Almaty",
   day: "2-digit",

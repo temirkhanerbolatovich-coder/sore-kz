@@ -22,6 +22,7 @@ const bbox = z
 const item = z.object({
   photo_url: z.string().min(1).nullable(),
   title: z.string().trim().min(1, "title-required").max(120),
+  title_kz: z.string().trim().max(120).default(""),
   description_ru: z.string().trim().max(1000).default(""),
   description_kz: z.string().trim().max(1000).default(""),
   category: z.string().trim().max(60).default(""),
@@ -31,11 +32,54 @@ const item = z.object({
   price_needs_review: z.boolean().default(false),
 });
 
+/** Карточка в черновике: то, что видит продавец в форме, в том числе не готовые к публикации. */
+const draftItem = z.object({
+  key: z.number().int().min(0).max(1000),
+  photoUrl: z.string().min(1).max(2000).nullable(),
+  title: z.string().max(120),
+  titleKz: z.string().max(120),
+  descRu: z.string().max(1000),
+  descKz: z.string().max(1000),
+  category: z.string().max(60),
+  mode: z.enum(["fixed", "request"]),
+  price: z.string().max(12),
+  review: z.boolean(),
+  bbox,
+  selected: z.boolean(),
+});
+const draftPayload = z.object({
+  source_photo_url: z.string().min(1).max(2000),
+  items: z.array(draftItem).min(1).max(MAX_SHELF_ITEMS),
+});
+export type ShelfDraftPayload = z.infer<typeof draftPayload>;
+
 const payload = z.object({
   source_photo_url: z.string().min(1),
   items: z.array(item).min(1, "pick-one").max(MAX_SHELF_ITEMS),
   discard: z.array(z.string()).max(MAX_SHELF_ITEMS).default([]),
+  /** Выбранные, но не готовые карточки остаются в черновике. */
+  remaining: draftPayload.nullable().default(null),
 });
+
+/** Черновик принимается, только если все файлы в папке этого продавца. */
+async function writeDraft(draft: ShelfDraftPayload | null): Promise<boolean> {
+  const { supabase, shop, user } = await requireShop();
+  if (!draft) {
+    await supabase.from("shelf_drafts").delete().eq("shop_id", shop.id);
+    return true;
+  }
+  const urls = [draft.source_photo_url, ...draft.items.map((i) => i.photoUrl)];
+  if (urls.some((url) => url !== null && !ownedPhotoPath(url, user.id))) return false;
+  const { error } = await supabase.from("shelf_drafts").upsert({ shop_id: shop.id, payload: draft, updated_at: new Date().toISOString() });
+  return !error;
+}
+
+/** Автосохранение черновика «Фото полки»: вызывается формой после каждой правки. */
+export async function saveShelfDraft(raw: string): Promise<boolean> {
+  const parsed = draftPayload.safeParse((() => { try { return JSON.parse(raw); } catch { return null; } })());
+  if (!parsed.success) return false;
+  return writeDraft(parsed.data);
+}
 
 /** Удаляет вырезки и снимок полки, которые не стали товарами. Ошибки уборки не мешают продавцу. */
 async function discardFiles(urls: string[]) {
@@ -65,6 +109,9 @@ export async function saveShelf(_prev: ShelfState, formData: FormData): Promise<
   if (data.items.some((i) => i.price_mode === "fixed" && i.price <= 0)) {
     return { error: t("У товаров с точной ценой укажите цену в тенге или выберите «По запросу».", "Нақты бағалы тауарларға теңгемен баға көрсетіңіз немесе «Сұраныс бойынша» таңдаңыз.") };
   }
+  if (data.items.some((i) => i.price_mode === "fixed" && i.price_needs_review)) {
+    return { error: t("Подтвердите цены, прочитанные с фото, перед публикацией.", "Жарияламас бұрын фотодан оқылған бағаларды растаңыз.") };
+  }
 
   const { supabase, shop, user } = await requireShop();
   const source = data.source_photo_url;
@@ -83,6 +130,7 @@ export async function saveShelf(_prev: ShelfState, formData: FormData): Promise<
   const rows = data.items.map((i, idx) => ({
     shop_id: shop.id,
     title: i.title,
+    title_kz: i.title_kz || null,
     description_ru: i.description_ru || null,
     description_kz: i.description_kz || null,
     category: i.category || null,
@@ -108,11 +156,16 @@ export async function saveShelf(_prev: ShelfState, formData: FormData): Promise<
   invalidateShop(shop.slug);
   revalidatePath("/dashboard");
   await discardFiles(data.discard);
+  // Не готовые карточки остаются в черновике, остальное из него убирается.
+  const kept = await writeDraft(data.remaining);
+  if (data.remaining && kept) redirect(`/dashboard/products/shelf?published=${rows.length}`);
   redirect(`/dashboard?saved=batch&n=${rows.length}`);
 }
 
 /** «Отмена» на экране полки: снимок и вырезки ещё не стали товарами — убираем их из хранилища. */
 export async function discardShelf(urls: string[]): Promise<void> {
+  const { supabase, shop } = await requireShop();
+  await supabase.from("shelf_drafts").delete().eq("shop_id", shop.id);
   if (!Array.isArray(urls)) return;
   await discardFiles(urls.filter((u): u is string => typeof u === "string").slice(0, MAX_SHELF_ITEMS + 1));
 }

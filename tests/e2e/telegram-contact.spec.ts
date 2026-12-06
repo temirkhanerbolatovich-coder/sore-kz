@@ -18,7 +18,7 @@ async function placeOrder(page: Page, base: string, slug: string) {
   await page.route("https://wa.me/**", (route) => route.fulfill({ status: 204 }));
   await page.clock.fastForward(2_000);
   await page.getByRole("button", { name: /Заказать в WhatsApp/ }).click();
-  await expect(page.getByRole("heading", { name: /Заказ принят/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Заявка создана/ })).toBeVisible();
 }
 
 test("Telegram продавца: настройки с проверкой ника", async ({ page, request }) => {

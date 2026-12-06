@@ -17,9 +17,12 @@ test("витрина и товар публикуют языковые ссыл�
   expect(product["@type"]).toBe("Product");
   await expect(page.locator('link[hreflang="kk"]')).toHaveAttribute("href", product.url);
 
+  // Демо-магазины вымышленные: в sitemap их нет. Список магазинов в нём кэшируется, поэтому проверяем только главные страницы и отсутствие демо.
   const sitemap = await request.get("/sitemap.xml");
   expect(sitemap.ok()).toBe(true);
-  expect(await sitemap.text()).toContain(`<loc>${new URL(new URL(product.url).pathname, product.url).href}</loc>`);
+  const xml = await sitemap.text();
+  expect(xml).toContain("/terms</loc>");
+  expect(xml).not.toContain(new URL(product.url).pathname);
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("lang", "ru");
 });

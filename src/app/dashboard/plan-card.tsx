@@ -24,8 +24,8 @@ export function PlanCard({ slug, proUntil, lang }: { slug: string; proUntil: str
         </p>
         {soon && url && (
           <a href={url} target="_blank" rel="noopener noreferrer" className="btn-wa h-11 min-h-11 text-sm">
-            <WhatsAppIcon />
-            {tr(lang, "Продлить в WhatsApp", "WhatsApp-та ұзарту")}
+            {!url.startsWith("mailto:") && <WhatsAppIcon />}
+            {tr(lang, "Запросить продление", "Ұзартуды сұрау")}
           </a>
         )}
       </section>
@@ -42,12 +42,12 @@ export function PlanCard({ slug, proUntil, lang }: { slug: string; proUntil: str
           `15 тауар мен тәулігіне 20 ЖИ сұранысының орнына: ${PRO_PRODUCT_LIMIT} тауарға және ${PRO_AI_DAILY_LIMIT} сұранысқа дейін. Төлем аударым арқылы, қосуды қолмен жасаймын.`,
         )}
       </p>
-      {url && (
+      {url ? (
         <a href={url} target="_blank" rel="noopener noreferrer" className="btn-wa h-11 min-h-11 text-sm">
-          <WhatsAppIcon />
+          {!url.startsWith("mailto:") && <WhatsAppIcon />}
           {tr(lang, "Снять ограничения", "Шектеулерді алу")}
         </a>
-      )}
+      ) : <p className="text-sm text-muted">{tr(lang, "Подключение Pro сейчас недоступно.", "Қазір Pro қосуға өтінім қабылданбайды.")}</p>}
     </section>
   );
 }

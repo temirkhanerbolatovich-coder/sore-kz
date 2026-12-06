@@ -27,6 +27,8 @@ async function main() {
   const token = need("TELEGRAM_BOT_TOKEN");
   const webhookSecret = need("TELEGRAM_WEBHOOK_SECRET");
   const notifySecret = need("TELEGRAM_NOTIFY_SECRET");
+  const supabaseUrl = need("NEXT_PUBLIC_SUPABASE_URL");
+  const supabaseKey = need("SUPABASE_SERVICE_ROLE_KEY");
   const site = need("NEXT_PUBLIC_SITE_URL").replace(/\/$/, "");
   if (!site.startsWith("https://")) throw new Error("Telegram принимает webhook только по https. Проверьте NEXT_PUBLIC_SITE_URL.");
   const base = process.env.TELEGRAM_API_BASE ?? "https://api.telegram.org";
@@ -40,14 +42,14 @@ async function main() {
 
   const me = (await call("getMe")) as { username: string };
   console.log(`Бот: @${me.username}`);
-  await call("setWebhook", { url: `${site}/api/telegram/webhook`, secret_token: webhookSecret, allowed_updates: ["message", "callback_query"], drop_pending_updates: true });
+  await call("setWebhook", { url: `${site}/api/telegram/webhook`, secret_token: webhookSecret, allowed_updates: ["message", "callback_query"] });
   console.log(`Webhook: ${site}/api/telegram/webhook`);
   const { BOT_COMMANDS } = await import("@/lib/bot/texts");
   await call("setMyCommands", { commands: BOT_COMMANDS });
   await call("setMyName", { name: "SÖRE" }).catch((e) => console.warn(`Имя бота не обновлено: ${e instanceof Error ? e.message : e}`));
   console.log("Меню команд бота обновлено.");
 
-  const admin = createClient(need("NEXT_PUBLIC_SUPABASE_URL"), need("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
+  const admin = createClient(supabaseUrl, supabaseKey, { auth: { persistSession: false } });
   const { error } = await admin.rpc("set_notify_config", { p_url: `${site}/api/telegram/notify`, p_secret: notifySecret });
   if (error) throw new Error(`Не удалось сохранить настройки уведомлений в базе: ${error.message}`);
   console.log("Уведомления о заказах включены в базе.");

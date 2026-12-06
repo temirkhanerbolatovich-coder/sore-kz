@@ -6,6 +6,8 @@ export type OrderInput = {
   name: string;
   delivery: "delivery" | "pickup";
   address?: string;
+  /** Стоимость доставки: null — по договорённости, 0 — бесплатно; undefined — магазин её не задавал. */
+  deliveryFee?: number | null;
   comment?: string;
   neededDate?: string | null;
   neededTime?: string | null;
@@ -20,6 +22,13 @@ const nf = new Intl.NumberFormat("ru-RU");
 /** 12000 → «12 000 ₸» (пробел внутри числа — неразрывный, меняем на обычный) */
 export function formatPrice(value: number): string {
   return `${nf.format(value).replace(/[  ]/g, " ")} ₸`;
+}
+
+/** Стоимость доставки для сообщения продавцу (всегда на русском); undefined — не показывать. */
+export function deliveryFeeText(fee: number | null | undefined): string | undefined {
+  if (fee === undefined) return undefined;
+  if (fee === null) return "по договорённости";
+  return fee === 0 ? "бесплатно" : formatPrice(fee);
 }
 
 export function orderTotal(lines: CartLine[]): number {
@@ -71,6 +80,8 @@ export function buildOrderText(o: OrderInput): string {
     `Имя: ${o.name}`,
     o.delivery === "pickup" ? "Самовывоз" : `Доставка: ${o.address ?? ""}`,
   ];
+  const fee = o.delivery === "delivery" ? deliveryFeeText(o.deliveryFee) : undefined;
+  if (fee) parts.push(`Стоимость доставки: ${fee} (отдельно от суммы заказа)`);
   if (o.neededDate) parts.push(`Когда: ${formatNeeded(o.neededDate, o.neededTime)}`);
   if (o.comment) parts.push(`Комментарий: ${o.comment}`);
   if (o.statusUrl) parts.push("", `Статус заказа: ${o.statusUrl}`);

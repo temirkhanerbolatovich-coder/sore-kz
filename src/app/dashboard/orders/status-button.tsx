@@ -14,7 +14,7 @@ export function StatusButton({
   children,
 }: {
   id: string;
-  status: "new" | "done" | "cancelled";
+  status: "new" | "confirmed" | "done" | "cancelled";
   muted?: boolean;
   confirmText?: string;
   children: React.ReactNode;

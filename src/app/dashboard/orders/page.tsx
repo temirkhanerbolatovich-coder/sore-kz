@@ -26,12 +26,13 @@ type OrderRow = {
   comment: string | null;
   needed_date: string | null;
   needed_time: string | null;
-  status: "new" | "done" | "cancelled";
+  status: "new" | "confirmed" | "done" | "cancelled";
   created_at: string;
 };
 
 const STATUS = {
   new: { label: ["Новый", "Жаңа"], cls: "bg-accent-soft text-accent-dark" },
+  confirmed: { label: ["Подтверждён", "Расталды"], cls: "bg-accent-soft text-accent-dark" },
   done: { label: ["Выполнен", "Орындалды"], cls: "bg-ok-bg text-ok-ink" },
   cancelled: { label: ["Отменён", "Бас тартылды"], cls: "bg-line text-muted" },
 } as const;
@@ -145,9 +146,14 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                   {tr(lang, "Написать клиенту", "Клиентке жазу")}
                 </a>
               </div>
-              {o.status === "new" && (
+              {(o.status === "new" || o.status === "confirmed") && (
                 <div className="flex gap-2 border-t border-line pt-2.5">
-                  <StatusButton id={o.id} status="done">
+                  {o.status === "new" && (
+                    <StatusButton id={o.id} status="confirmed">
+                      {tr(lang, "Подтвердить", "Растау")}
+                    </StatusButton>
+                  )}
+                  <StatusButton id={o.id} status="done" muted={o.status === "new"}>
                     {tr(lang, "Выполнен", "Орындалды")}
                   </StatusButton>
                   <StatusButton id={o.id} status="cancelled" muted confirmText={tr(lang, `Отменить заказ №${o.number}? Его можно будет вернуть в «Новые».`, `№${o.number} тапсырыстан бас тарту керек пе? Оны «Жаңалар» бөліміне қайтаруға болады.`)}>
@@ -155,7 +161,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                   </StatusButton>
                 </div>
               )}
-              {o.status !== "new" && (
+              {(o.status === "done" || o.status === "cancelled") && (
                 <div className="flex gap-2 border-t border-line pt-2.5">
                   <StatusButton id={o.id} status="new" muted>
                     {tr(lang, "Вернуть в «Новые»", "«Жаңаларға» қайтару")}

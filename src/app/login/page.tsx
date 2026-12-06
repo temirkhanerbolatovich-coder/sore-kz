@@ -52,8 +52,8 @@ export default async function LoginPage({
       </div>
       <LoginForm failed={Boolean(error)} />
       <p className="mt-auto text-center text-sm leading-relaxed text-muted">
-        {tr(lang, "Продолжая, вы соглашаетесь с ", "Жалғастыру арқылы сіз келесімен келісесіз: ")}<Link href="/terms" className="py-2 underline">{tr(lang, "условиями", "шарттар")}</Link>{tr(lang, " и ", " және ")}
-        <Link href="/privacy" className="py-2 underline">{tr(lang, "политикой конфиденциальности", "құпиялылық саясаты")}</Link>{tr(lang, ".", ".")}
+        {tr(lang, "Продолжая, вы соглашаетесь с ", "Жалғастыру арқылы сіз келесімен келісесіз: ")}<Link href={lang === "kz" ? "/terms?lang=kz" : "/terms"} className="py-2 underline">{tr(lang, "условиями", "шарттар")}</Link>{tr(lang, " и ", " және ")}
+        <Link href={lang === "kz" ? "/privacy?lang=kz" : "/privacy"} className="py-2 underline">{tr(lang, "политикой конфиденциальности", "құпиялылық саясаты")}</Link>{tr(lang, ".", ".")}
       </p>
     </main>
     </UiLangProvider>

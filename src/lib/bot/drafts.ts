@@ -12,26 +12,26 @@ export type InlineKeyboard = { text: string; callback_data: string }[][];
  *   d:<uuid>:t:<n>   отметить или снять товар n
  *   d:<uuid>:p       опубликовать выбранные
  *   d:<uuid>:x       отменить черновик
- *   o:<uuid>:done | o:<uuid>:cancelled   статус заказа
+ *   o:<uuid>:confirmed | o:<uuid>:done | o:<uuid>:cancelled   статус заказа
  */
 export type BotAction =
   | { kind: "toggle"; draftId: string; index: number }
   | { kind: "publish"; draftId: string }
   | { kind: "discard"; draftId: string }
-  | { kind: "order"; orderId: string; status: "done" | "cancelled" };
+  | { kind: "order"; orderId: string; status: "confirmed" | "done" | "cancelled" };
 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
-const ACTION = new RegExp(`^(?:d:(${UUID}):(?:t:(\\d{1,2})|(p)|(x))|o:(${UUID}):(done|cancelled))$`);
+const ACTION = new RegExp(`^(?:d:(${UUID}):(?:t:(\\d{1,2})|(p)|(x))|o:(${UUID}):(confirmed|done|cancelled))$`);
 
 export function parseAction(data: string | undefined): BotAction | null {
   const m = data?.match(ACTION);
   if (!m) return null;
-  if (m[5]) return { kind: "order", orderId: m[5], status: m[6] as "done" | "cancelled" };
+  if (m[5]) return { kind: "order", orderId: m[5], status: m[6] as "confirmed" | "done" | "cancelled" };
   if (m[2] !== undefined) return { kind: "toggle", draftId: m[1], index: Number(m[2]) };
   return m[3] ? { kind: "publish", draftId: m[1] } : { kind: "discard", draftId: m[1] };
 }
 
-export const orderActionData = (orderId: string, status: "done" | "cancelled") => `o:${orderId}:${status}`;
+export const orderActionData = (orderId: string, status: "confirmed" | "done" | "cancelled") => `o:${orderId}:${status}`;
 
 /** Кнопки под черновиком: номера по 4 в ряд, затем «Опубликовать» и «Отмена». */
 export function draftKeyboard(draftId: string, items: DraftItem[]): InlineKeyboard {
@@ -64,21 +64,21 @@ export function asDraftPayload(value: unknown): DraftPayload | null {
   return ok ? (value as DraftPayload) : null;
 }
 
-/** Строка для таблицы products из выбранного черновика. Цену с ценника продавец обязан проверить. */
+/** The bot has no price confirmation step; the seller can set the price in the dashboard. */
 export function draftToProduct(item: DraftItem, shopId: string, source: string, sort: number) {
-  const price = item.price_hint && item.price_hint > 0 ? Math.round(item.price_hint) : 0;
   return {
     shop_id: shopId,
     title: item.title.slice(0, 120),
+    title_kz: item.title_kz?.trim().slice(0, 120) || null,
     description_ru: item.description_ru || null,
     description_kz: item.description_kz || null,
     category: item.category || null,
-    price,
-    price_mode: price > 0 ? "fixed" : "request",
+    price: 0,
+    price_mode: "request",
     photo_url: item.photo_url ?? source,
     source_photo_url: source,
     bbox: item.bbox as BBox,
-    price_needs_review: price > 0,
+    price_needs_review: false,
     in_stock: true,
     sort,
   };

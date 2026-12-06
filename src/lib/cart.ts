@@ -5,6 +5,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { CartLine } from "@/lib/order";
 import type { Product } from "@/lib/types";
+import { productTitle, type Lang } from "@/lib/lang";
 import { variantsOf } from "@/lib/variants";
 
 export type StoredLine = CartLine & { photo: string | null; variantTitle?: string | null };
@@ -18,7 +19,7 @@ type CartState = {
   add: (shopSlug: string, line: Omit<StoredLine, "qty">) => void;
   setQty: (key: string, qty: number) => void;
   clear: () => void;
-  reconcile: (slug: string, products: Product[]) => boolean;
+  reconcile: (slug: string, products: Product[], lang?: Lang) => boolean;
 };
 
 export const useCart = create<CartState>()(
@@ -47,7 +48,7 @@ export const useCart = create<CartState>()(
         })),
       clear: () => set({ shopSlug: null, lines: [] }),
       /** Сверяет корзину со свежими данными магазина: цены, названия, варианты, наличие. true, если что-то изменилось. */
-      reconcile: (slug, products) => {
+      reconcile: (slug, products, lang = "ru") => {
         let changed = false;
         set((s) => {
           if (s.shopSlug !== slug) return s;
@@ -62,7 +63,7 @@ export const useCart = create<CartState>()(
             let variantTitle: string | null = null;
             if (variants.length > 0) {
               const v = variants.find((x) => x.id === line.variantId);
-              if (!v) {
+              if (!v || v.in_stock === false) {
                 changed = true;
                 return [];
               }
@@ -72,8 +73,9 @@ export const useCart = create<CartState>()(
               changed = true;
               return [];
             }
-            if (price !== line.price || product.title !== line.title || variantTitle !== (line.variantTitle ?? null)) changed = true;
-            return [{ ...line, price, title: product.title, variantTitle, photo: product.photo_url }];
+            const title = productTitle(product, lang);
+            if (price !== line.price || title !== line.title || variantTitle !== (line.variantTitle ?? null)) changed = true;
+            return [{ ...line, price, title, variantTitle, photo: product.photo_url }];
           });
           return { lines };
         });

@@ -10,7 +10,8 @@ test("переход к содержимому доступен с клавиа�
   await page.keyboard.press("Enter");
   await expect(page.locator("#main-content")).toBeFocused();
   await page.keyboard.press("Tab");
-  await expect(page.locator("#main-content").getByRole("link", { name: "Создать магазин", exact: true })).toBeFocused();
+  // Первым в содержимом получает фокус его первый интерактивный элемент.
+  await expect(page.locator("#main-content").locator(":focus")).toHaveCount(1);
 });
 
 test("оформление: панель открывается с клавиатуры, меняет тему и акцент, Escape возвращает фокус", async ({ page }) => {

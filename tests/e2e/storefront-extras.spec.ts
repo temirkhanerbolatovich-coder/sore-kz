@@ -114,7 +114,7 @@ test("статус заказа для покупателя: ссылка в Wha
     await buyer.getByRole("link", { name: "Следить за заказом" }).click();
     await expect(buyer).toHaveURL(/\/o\/[a-f0-9]{20}$/);
     await expect(buyer.getByRole("heading", { name: /Заказ №\d+/ })).toBeVisible();
-    await expect(buyer.getByText("Принят", { exact: true })).toBeVisible();
+    await expect(buyer.getByText("Ожидает подтверждения", { exact: true })).toBeVisible();
     await expect(buyer.getByText("Торт для статуса × 1")).toBeVisible();
     await expect(buyer.getByText("8 000 ₸").first()).toBeVisible();
     // Контакты покупателя на странице не показываются.

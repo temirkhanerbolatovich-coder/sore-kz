@@ -47,9 +47,18 @@ describe("демо-магазины", () => {
     }
   });
 
-  it("у каждого товара своё фото", () => {
-    const photos = DEMO_SHOPS.flatMap((s) => s.products.map((p) => p.photo));
-    expect(new Set(photos).size).toBe(photos.length);
+  it("есть демо по трём нишам: одежда, выпечка с предзаказом и услуги с записью", () => {
+    const by = (slug: string) => DEMO_SHOPS.find((shop) => shop.slug === slug);
+    expect(by("demo-moda-sana")).toBeDefined();
+    expect(by("demo-bauyrsak")?.lead_days).toBeGreaterThan(0);
+    expect(by("demo-taza-uy")?.booking).toBe(true);
+  });
+
+  it("в одном магазине у каждого товара своё фото", () => {
+    for (const shop of DEMO_SHOPS) {
+      const photos = shop.products.map((p) => p.photo);
+      expect(new Set(photos).size, shop.slug).toBe(photos.length);
+    }
   });
 
   it("каждая иллюстрация рисуется в квадратный JPEG", async () => {
@@ -63,5 +72,15 @@ describe("демо-магазины", () => {
   it("продавец не может занять адрес demo-", () => {
     expect(slugError(`${DEMO_SLUG_PREFIX}shop`)).not.toBeNull();
     expect(slugError("my-shop")).toBeNull();
+  });
+});
+
+describe("демо по нишам на лендинге", () => {
+  it("каждая карточка ведёт на существующий демо-магазин", async () => {
+    const { LANDING } = await import("@/lib/landing-text");
+    for (const lang of ["ru", "kz"] as const) {
+      expect(LANDING[lang].niches).toHaveLength(3);
+      for (const [, , slug] of LANDING[lang].niches) expect(DEMO_SHOPS.some((shop) => shop.slug === slug), slug).toBe(true);
+    }
   });
 });

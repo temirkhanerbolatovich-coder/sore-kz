@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildOrderText, formatPrice, normalizePhone } from "@/lib/order";
+import { buildOrderText, deliveryFeeText, formatPrice, normalizePhone } from "@/lib/order";
 import { slugify, slugError, RESERVED_SLUGS } from "@/lib/slug";
 import { parseCard } from "@/lib/ai-card";
 import { lineKey, useCart } from "@/lib/cart";
@@ -15,6 +15,17 @@ describe("заказ", () => {
     { id: "1", title: "Торт «Прага» 1 кг", price: 12000, qty: 1 },
     { id: "2", title: "Капкейки, набор 6 шт", price: 4500, qty: 2 },
   ], name: "Айгерим", delivery: "delivery", address: "ул. Абая 10, кв. 5", comment: "к 18:00" })).toBe("Здравствуйте! Заказ из SÖRE (№1042)\n\n1. Торт «Прага» 1 кг × 1 — 12 000 ₸\n2. Капкейки, набор 6 шт × 2 — 9 000 ₸\n\nИтого: 21 000 ₸\nИмя: Айгерим\nДоставка: ул. Абая 10, кв. 5\nКомментарий: к 18:00"));
+});
+it("стоимость доставки попадает в сообщение продавцу только при доставке", () => {
+  const base = { lines: [{ id: "1", title: "Торт", price: 1000, qty: 1 }], name: "Ая", address: "ул. Абая 1" };
+  expect(deliveryFeeText(undefined)).toBeUndefined();
+  expect(deliveryFeeText(null)).toBe("по договорённости");
+  expect(deliveryFeeText(0)).toBe("бесплатно");
+  expect(deliveryFeeText(1500)).toBe("1 500 ₸");
+  expect(buildOrderText({ ...base, delivery: "delivery", deliveryFee: 1500 })).toContain("Стоимость доставки: 1 500 ₸ (отдельно от суммы заказа)");
+  expect(buildOrderText({ ...base, delivery: "delivery", deliveryFee: null })).toContain("Стоимость доставки: по договорённости");
+  expect(buildOrderText({ ...base, delivery: "pickup", deliveryFee: 1500 })).not.toContain("Стоимость доставки");
+  expect(buildOrderText({ ...base, delivery: "delivery" })).not.toContain("Стоимость доставки");
 });
 it("транслитерирует ru/kz и защищает служебные адреса", () => {
   expect(slugify("Сладкий дом Алии")).toBe("sladkiy-dom-alii");

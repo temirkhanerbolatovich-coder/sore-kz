@@ -64,7 +64,7 @@ test.describe("покупатель", () => {
       await buyer.route("https://wa.me/**", (route) => { whatsapp = route.request().url(); return route.fulfill({ status: 204 }); });
       await buyer.clock.fastForward(2_000);
       await buyer.getByRole("button", { name: "WhatsApp арқылы тапсырыс беру" }).click();
-      await expect(buyer.getByRole("heading", { name: "Тапсырыс қабылданды" })).toBeVisible();
+      await expect(buyer.getByRole("heading", { name: /Өтінім жасалды/ })).toBeVisible();
       await expect(buyer.getByRole("link", { name: "WhatsApp ашу" })).toBeVisible();
       // Сообщение продавцу всегда на русском, даже если витрина на казахском.
       expect(new URL(whatsapp).searchParams.get("text")).toContain("Здравствуйте! Заказ из SÖRE (№1)");
@@ -76,7 +76,7 @@ test.describe("покупатель", () => {
       await addToCart(buyer, "Торт KZ", "Себетке");
       await buyer.getByRole("link", { name: /Себет/ }).click();
       await expect(buyer.getByLabel("Аты", { exact: true })).toHaveValue("Айгерим");
-      await buyer.getByRole("button", { name: "Сақталған ат пен телефонды өшіру" }).click();
+      await buyer.getByRole("button", { name: "Сақталған тапсырыс деректерін өшіру" }).click();
       await expect(buyer.getByLabel("Аты", { exact: true })).toHaveValue("");
       expect(await buyer.evaluate(() => localStorage.getItem("sore-customer"))).toBeNull();
     } finally {

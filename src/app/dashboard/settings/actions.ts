@@ -23,6 +23,9 @@ const schema = z.object({
   booking_mode: z.string().optional(),
   payment_info: z.string().trim().max(300).default(""),
   delivery_info: z.string().trim().max(300).default(""),
+  pickup_enabled: z.string().optional(),
+  delivery_enabled: z.string().optional(),
+  delivery_fee: z.string().trim().regex(/^\d{0,7}$/).default(""),
   instagram: z.string().trim().max(120).default(""),
   telegram: z.string().trim().max(120).default(""),
 });
@@ -32,13 +35,16 @@ export async function saveSettings(_prev: SettingsState, form: FormData): Promis
   if (!parsed.success) return { error: await t("Проверьте название (2–60 символов), город, номер WhatsApp и длину текстов «О магазине».", "Атауын (2–60 таңба), қаланы, WhatsApp нөмірін және «Дүкен туралы» мәтіндерінің ұзындығын тексеріңіз.") };
   const { supabase, user, shop } = await requireShop();
   const d = parsed.data;
+  const fee = d.delivery_fee === "" ? null : Number(d.delivery_fee);
+  if (fee !== null && fee > 1_000_000) return { error: await t("Стоимость доставки: от 0 до 1 000 000 ₸.", "Жеткізу құны: 0-ден 1 000 000 ₸-ге дейін.") };
+  if (d.booking_mode !== "on" && d.pickup_enabled !== "on" && d.delivery_enabled !== "on") return { error: await t("Включите хотя бы один способ получения: самовывоз или доставку.", "Кемінде бір алу тәсілін қосыңыз: өзі алып кету немесе жеткізу.") };
   const instagram = normalizeInstagram(d.instagram);
   if (d.instagram && !instagram) return { error: await t("Instagram: укажите ник (латиница, цифры, точка, подчёркивание) или ссылку на профиль.", "Instagram: ник (латын әріптері, цифрлар, нүкте, астын сызу) немесе профиль сілтемесін көрсетіңіз.") };
   const telegram = normalizeTelegramUsername(d.telegram);
   if (d.telegram && !telegram) return { error: await t("Telegram: укажите ник (5–32 символа: латиница, цифры, подчёркивание) или ссылку вида t.me/ник.", "Telegram: ник (5–32 таңба: латын әріптері, цифрлар, астын сызу) немесе t.me/ник түріндегі сілтемені көрсетіңіз.") };
   if (d.avatar_url && !ownedPhotoPath(d.avatar_url, user.id)) return { error: await t("Загрузите своё фото магазина.", "Дүкеннің өз фотосын жүктеңіз.") };
-  const { telegram: _telegram, ...rest } = d;
-  void _telegram;
+  const { telegram: _telegram, pickup_enabled: _pickup, delivery_enabled: _delivery, delivery_fee: _fee, ...rest } = d;
+  void _telegram; void _pickup; void _delivery; void _fee;
   const { error } = await supabase.from("shops").update({
     ...rest,
     city: d.city || null,
@@ -50,6 +56,9 @@ export async function saveSettings(_prev: SettingsState, form: FormData): Promis
     booking_mode: d.booking_mode === "on",
     payment_info: d.payment_info || null,
     delivery_info: d.delivery_info || null,
+    pickup_enabled: d.pickup_enabled === "on",
+    delivery_enabled: d.delivery_enabled === "on",
+    delivery_fee: fee,
     instagram,
     telegram_username: telegram,
   }).eq("id", shop.id);

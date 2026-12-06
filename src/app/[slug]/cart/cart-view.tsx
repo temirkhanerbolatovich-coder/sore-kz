@@ -46,7 +46,7 @@ function clearCustomerDetails() {
   forgetLastOrder();
 }
 
-type ShopInfo = { id: string; slug: string; name: string; whatsapp: string; telegram: string | null; leadDays: number; acceptingOrders?: boolean; paymentInfo?: string | null; deliveryInfo?: string | null; booking?: boolean; demo?: boolean };
+type ShopInfo = { id: string; slug: string; name: string; whatsapp: string; telegram: string | null; leadDays: number; acceptingOrders?: boolean; paymentInfo?: string | null; deliveryInfo?: string | null; booking?: boolean; demo?: boolean; pickupEnabled?: boolean; deliveryEnabled?: boolean; deliveryFee?: number | null; address?: string | null };
 
 export function CartView({ shop, lang, products }: { shop: ShopInfo; lang: Lang; products: Product[] }) {
   const booking = Boolean(shop.booking);
@@ -81,7 +81,7 @@ export function CartView({ shop, lang, products }: { shop: ShopInfo; lang: Lang;
 
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [delivery, setDelivery] = useState<"delivery" | "pickup">("delivery");
+  const [delivery, setDelivery] = useState<"delivery" | "pickup">(shop.deliveryEnabled === false ? "pickup" : "delivery");
   const [address, setAddress] = useState("");
   const [comment, setComment] = useState("");
   const [neededDate, setNeededDate] = useState("");
@@ -184,7 +184,7 @@ export function CartView({ shop, lang, products }: { shop: ShopInfo; lang: Lang;
         setError(t.priceChanged);
         return;
       }
-      setError(message.includes("orders paused") ? t.paused : message.includes("rate limit") ? t.rateLimit : message.includes("unavailable") ? t.unavailable : message.includes("invalid phone") ? t.phoneError : message.includes("invalid items") || message.includes("quantity") ? t.invalidItems : message.includes("date too early") ? t.dateTooEarly : message.includes("date required") ? t.dateRequired : message.includes("total too large") ? t.tooLarge : t.orderError);
+      setError(message.includes("fulfillment") ? t.fulfillmentOff : message.includes("orders paused") ? t.paused : message.includes("rate limit") ? t.rateLimit : message.includes("unavailable") ? t.unavailable : message.includes("invalid phone") ? t.phoneError : message.includes("invalid items") || message.includes("quantity") ? t.invalidItems : message.includes("date too early") ? t.dateTooEarly : message.includes("date required") ? t.dateRequired : message.includes("total too large") ? t.tooLarge : t.orderError);
       return;
     }
 
@@ -201,6 +201,7 @@ export function CartView({ shop, lang, products }: { shop: ShopInfo; lang: Lang;
       delivery,
       booking,
       address: address.trim(),
+      deliveryFee: shop.deliveryFee,
       comment: comment.trim() || undefined,
       neededDate: neededDate || null,
       neededTime: neededTime || null,
@@ -380,19 +381,34 @@ export function CartView({ shop, lang, products }: { shop: ShopInfo; lang: Lang;
                 {shop.deliveryInfo && <p className="whitespace-pre-line"><span className="font-semibold">{t.deliveryTerms}:</span> {shop.deliveryInfo}</p>}
               </section>
             )}
-            {!booking && <div className="grid grid-cols-2 gap-2" role="group" aria-label={t.method}>
-              {(["delivery", "pickup"] as const).map((v) => (
-                <button
-                  key={v}
-                  type="button"
-                  aria-pressed={delivery === v}
-                  onClick={() => setDelivery(v)}
-                  className={`h-12 rounded-xl text-body font-bold ${delivery === v ? "bg-ink text-cream" : "border-[1.5px] border-field"}`}
-                >
-                  {v === "delivery" ? t.delivery : t.pickup}
-                </button>
-              ))}
-            </div>}
+            {!booking && (() => {
+              const both = shop.pickupEnabled !== false && shop.deliveryEnabled !== false;
+              const feeLine = shop.deliveryFee === 0 ? t.feeFree : shop.deliveryFee == null ? t.feeTalk : `${t.feeAmount} ${formatPrice(shop.deliveryFee)}. ${t.feeSeparate}`;
+              return (
+                <div className="flex flex-col gap-2">
+                  {both ? (
+                    <div className="grid grid-cols-2 gap-2" role="group" aria-label={t.method}>
+                      {(["delivery", "pickup"] as const).map((v) => (
+                        <button
+                          key={v}
+                          type="button"
+                          aria-pressed={delivery === v}
+                          onClick={() => setDelivery(v)}
+                          className={`h-12 rounded-xl text-body font-bold ${delivery === v ? "bg-ink text-cream" : "border-[1.5px] border-field"}`}
+                        >
+                          {v === "delivery" ? t.delivery : t.pickup}
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="font-bold">{delivery === "delivery" ? t.onlyDelivery : t.onlyPickup}</p>
+                  )}
+                  <p data-testid="fulfillment-note" className="text-sm text-muted">
+                    {delivery === "delivery" ? feeLine : shop.address ? `${t.pickupAt} ${shop.address}` : t.pickupAsk}
+                  </p>
+                </div>
+              );
+            })()}
 
             {!booking && delivery === "delivery" && (
               <Field label={t.address} htmlFor="address">

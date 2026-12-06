@@ -25,7 +25,7 @@ export default async function CartPage({
     <>
       <DocumentLanguage lang={lang} />
       <CartView
-        shop={{ id: shop.id, slug: shop.slug, name: shop.name, whatsapp: shop.whatsapp, telegram: shop.telegram_username, leadDays: shop.lead_days, acceptingOrders: shop.accepting_orders, paymentInfo: shop.payment_info, deliveryInfo: shop.delivery_info, booking: shop.booking_mode, demo: isDemoSlug(shop.slug) }}
+        shop={{ id: shop.id, slug: shop.slug, name: shop.name, whatsapp: shop.whatsapp, telegram: shop.telegram_username, leadDays: shop.lead_days, acceptingOrders: shop.accepting_orders, paymentInfo: shop.payment_info, deliveryInfo: shop.delivery_info, booking: shop.booking_mode, pickupEnabled: shop.pickup_enabled, deliveryEnabled: shop.delivery_enabled, deliveryFee: shop.delivery_fee, address: shop.address, demo: isDemoSlug(shop.slug) }}
         lang={lang}
         products={data.products}
       />

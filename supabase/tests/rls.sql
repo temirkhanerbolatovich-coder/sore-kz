@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(132);
+select plan(136);
 insert into auth.users(id,email) values ('a0000000-0000-4000-8000-000000000001','rls-a@example.test'),('b0000000-0000-4000-8000-000000000001','rls-b@example.test');
 insert into public.shops(id,owner_id,name,slug,whatsapp) values
 ('a0000000-0000-4000-8000-000000000002','a0000000-0000-4000-8000-000000000001','Shop A','rls-shop-a','77011111111'),
@@ -225,6 +225,19 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','b0000000-0000-4000-8000-000000000001',true);
 select lives_ok($$update public.orders set status='done' where public_code=current_setting('dukenai.status_code')$$, 'seller completes the confirmed order');
 reset role;
+
+-- Способы получения: отключённый способ сервер не принимает.
+update public.shops set pickup_enabled = false where id = 'b0000000-0000-4000-8000-000000000002';
+set local role anon;
+select throws_like($$select * from public.create_order('b0000000-0000-4000-8000-000000000002','[{"id":"b0000000-0000-4000-8000-000000000003","qty":1}]','Fulfil Buyer','77055555557','Самовывоз','',(now() at time zone 'Asia/Almaty')::date + 30)$$, '%fulfillment not available%', 'disabled pickup is rejected by the server');
+select lives_ok($$select * from public.create_order('b0000000-0000-4000-8000-000000000002','[{"id":"b0000000-0000-4000-8000-000000000003","qty":1}]','Fulfil Buyer','77055555557','ул. Абая 1','',(now() at time zone 'Asia/Almaty')::date + 30)$$, 'delivery still works when pickup is off');
+reset role;
+update public.shops set pickup_enabled = true, delivery_enabled = false where id = 'b0000000-0000-4000-8000-000000000002';
+set local role anon;
+select throws_like($$select * from public.create_order('b0000000-0000-4000-8000-000000000002','[{"id":"b0000000-0000-4000-8000-000000000003","qty":1}]','Fulfil Buyer','77055555558','ул. Абая 1','',(now() at time zone 'Asia/Almaty')::date + 30)$$, '%fulfillment not available%', 'disabled delivery is rejected by the server');
+select lives_ok($$select * from public.create_order('b0000000-0000-4000-8000-000000000002','[{"id":"b0000000-0000-4000-8000-000000000003","qty":1}]','Fulfil Buyer','77055555558','Самовывоз','',(now() at time zone 'Asia/Almaty')::date + 30)$$, 'pickup works when delivery is off');
+reset role;
+update public.shops set delivery_enabled = true where id = 'b0000000-0000-4000-8000-000000000002';
 
 insert into auth.users(id,email) values ('c0000000-0000-4000-8000-000000000001','rls-c@example.test');
 insert into public.shops(id,owner_id,name,slug,whatsapp) values ('c0000000-0000-4000-8000-000000000002','c0000000-0000-4000-8000-000000000001','Shop C','rls-shop-c','77033333334');

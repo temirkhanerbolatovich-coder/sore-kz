@@ -12,8 +12,10 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { ActionForm } from "@/components/action-form";
 import { bulkUpdate, duplicateProduct, moveProduct, quickPrice, toggleHidden, toggleStock } from "./products/actions";
 import { useTr, useUiLang } from "@/components/ui-lang";
+import { createCollection } from "./collections/actions";
+import { ShareLinks } from "./collections/share-links";
 
-export function ProductCatalog({ products }: { products: Product[] }) {
+export function ProductCatalog({ products, site, slug }: { products: Product[]; site: string; slug: string }) {
   const tr = useTr();
   const lang = useUiLang();
   const [query, setQuery] = useState("");
@@ -24,6 +26,9 @@ export function ProductCatalog({ products }: { products: Product[] }) {
   const [pending, start] = useTransition();
   const [selected, setSelected] = useState<string[]>([]);
   const [selecting, setSelecting] = useState(false);
+  const [naming, setNaming] = useState(false);
+  const [collectionTitle, setCollectionTitle] = useState("");
+  const [created, setCreated] = useState<{ url: string; title: string } | null>(null);
   const moving = useRef(false);
   const router = useRouter();
   const visible = products.filter((product) => product.title.toLocaleLowerCase("ru").includes(query.trim().toLocaleLowerCase("ru")) &&
@@ -65,6 +70,19 @@ export function ProductCatalog({ products }: { products: Product[] }) {
     });
   }
 
+  function makeCollection() {
+    const title = collectionTitle.trim();
+    if (!title || !selected.length) return;
+    start(async () => {
+      setMessage("");
+      const result = await createCollection(title, selected).catch(() => null);
+      if (result?.ok) {
+        setCreated({ title, url: `${site}/${slug}/c/${result.code}${lang === "kz" ? "?lang=kz" : ""}` });
+        setNaming(false); setCollectionTitle(""); setSelected([]); setSelecting(false);
+      } else setMessage(result?.error ?? tr("Не удалось создать подборку. Повторите.", "Топтама жасау мүмкін болмады. Қайталаңыз."));
+    });
+  }
+
   if (!products.length) return null; // Пустой кабинет показывает блок «Как добавить товары?» над списком.
   return <section className="px-5 pt-3" aria-label={tr("Каталог товаров", "Тауарлар каталогы")} aria-busy={pending}>
     <label htmlFor="catalog-search" className="text-sm font-semibold">{tr("Найти товар", "Тауар іздеу")}</label>
@@ -74,6 +92,7 @@ export function ProductCatalog({ products }: { products: Product[] }) {
     </div>
     <p role="status" className="mb-3 text-sm text-muted">{tr("Найдено", "Табылды")} {visible.length} {tr("из", "/")} {products.length}. {message}</p>
     <div className="mb-3 flex flex-wrap items-center gap-2">
+      <Link href="/dashboard/collections" className="flex min-h-11 items-center rounded-xl border border-field px-3 text-sm font-semibold">{tr("Подборки", "Топтамалар")}</Link>
       <button type="button" aria-pressed={selecting} onClick={() => { setSelecting((value) => !value); setSelected([]); }} className="min-h-11 rounded-xl border border-field px-3 text-sm font-semibold">{selecting ? tr("Готово", "Дайын") : tr("Выбрать несколько", "Бірнешеуін таңдау")}</button>
       {selecting && <>
         <button type="button" className="min-h-11 rounded-xl border border-field px-3 text-sm font-semibold" onClick={() => setSelected(selected.length === visible.length ? [] : visible.map((product) => product.id))}>{selected.length === visible.length ? tr("Снять выбор", "Таңдауды алу") : tr("Выбрать все", "Барлығын таңдау")}</button>
@@ -81,7 +100,19 @@ export function ProductCatalog({ products }: { products: Product[] }) {
       </>}
     </div>
     {selecting && <div role="group" aria-label={tr("Действия с выбранными", "Таңдалғандармен әрекеттер")} className="mb-3 flex flex-wrap gap-2">
+      <button type="button" disabled={pending || !selected.length} onClick={() => setNaming((value) => !value)} aria-expanded={naming} className="min-h-11 rounded-xl border border-field px-3 text-sm font-semibold disabled:opacity-50">{tr("Создать подборку", "Топтама жасау")}</button>
       {([["hide", tr("Скрыть", "Жасыру")], ["show", tr("Показать", "Көрсету")], ["out", tr("Нет в наличии", "Қалмады")], ["stock", tr("В наличии", "Бар")]] as const).map(([op, label]) => <button key={op} type="button" disabled={pending || !selected.length} onClick={() => bulk(op)} className="min-h-11 rounded-xl bg-ink px-3 text-sm font-semibold text-cream disabled:opacity-50">{label}</button>)}
+    </div>}
+    {naming && selecting && <div className="card mb-3 flex flex-col gap-2 p-3">
+      <label htmlFor="collection-title" className="text-sm font-semibold">{tr("Название подборки", "Топтама атауы")}</label>
+      <input id="collection-title" className="input" maxLength={60} value={collectionTitle} onChange={(event) => setCollectionTitle(event.target.value)} placeholder={tr("Например, Новинки", "Мысалы, Жаңалықтар")} />
+      <button type="button" disabled={pending || !collectionTitle.trim()} onClick={makeCollection} className="btn-accent h-11 min-h-11 disabled:opacity-50">{tr("Создать", "Жасау")} ({selected.length})</button>
+    </div>}
+    {created && <div role="status" className="card mb-3 flex flex-col gap-2 p-3">
+      <p className="font-semibold">{tr("Подборка создана", "Топтама жасалды")}: {created.title}</p>
+      <span className="break-all text-sm text-muted">{created.url.replace(/^https?:\/\//, "")}</span>
+      <ShareLinks url={created.url} title={created.title} />
+      <Link href="/dashboard/collections" className="min-h-11 content-center text-sm font-semibold underline">{tr("Все подборки", "Барлық топтамалар")}</Link>
     </div>}
     {!canDrag && <p className="mb-3 text-sm text-muted">{tr("Для перетаскивания выберите «Все» и очистите поиск. Кнопки «Выше» и «Ниже» меняют общий порядок.", "Сүйреу үшін «Барлығы» таңдап, іздеуді тазалаңыз. «Жоғары» және «Төмен» батырмалары жалпы ретті өзгертеді.")}</p>}
     {!visible.length && <EmptyState icon={<BoxIcon />} title={tr("Товары не найдены", "Тауар табылмады")} description={tr("Попробуйте другое название или сбросьте фильтры.", "Басқа атауды қолданыңыз немесе сүзгілерді тазалаңыз.")} action={<button className="btn-outline" onClick={() => { setQuery(""); setFilter("all"); }}>{tr("Сбросить фильтры", "Сүзгілерді тазалау")}</button>} />}

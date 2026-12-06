@@ -28,6 +28,9 @@ type Props = {
   searchParams: Promise<{ lang?: string; cat?: string }>;
 };
 
+/** Подборка товаров: та же витрина, но только выбранные позиции в порядке подборки. */
+export type CollectionView = { code: string; title: string; ids: string[] };
+
 /** Поиск по витрине появляется, когда товаров столько, что листать неудобно. */
 const SEARCH_MIN_PRODUCTS = 8;
 const catalogDescription = (count: number) => `Каталог и заказ в WhatsApp: ${count} товаров`;
@@ -50,7 +53,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   };
 }
 
-export default async function ShopPage({ params, searchParams }: Props) {
+export default async function ShopPage({ params, searchParams, collection }: Props & { collection?: CollectionView }) {
   const { slug } = await params;
   const sp = await searchParams;
   const lang = parseLang(sp.lang);
@@ -64,9 +67,14 @@ export default async function ShopPage({ params, searchParams }: Props) {
   const demo = isDemoSlug(shop.slug);
   // Демо-магазин вымышленный: номер-заглушку не отдаём даже поисковым роботам.
   const jsonLd = storeJsonLd(demo ? { ...shop, whatsapp: "" } : shop, publicUrl(shopHref(base, lang)), shopDescription(shop, catalogDescription(products.length)));
-  const categories = [...new Set(products.map((p) => p.category).filter((c): c is string => Boolean(c)))];
+  const categories = collection ? [] : [...new Set(products.map((p) => p.category).filter((c): c is string => Boolean(c)))];
   const activeCat = sp.cat && categories.includes(sp.cat) ? sp.cat : undefined;
-  const visible = activeCat ? products.filter((p) => p.category === activeCat) : products;
+  const byId = new Map(products.map((p) => [p.id, p]));
+  const visible = collection
+    ? collection.ids.flatMap((id) => byId.get(id) ?? [])
+    : activeCat ? products.filter((p) => p.category === activeCat) : products;
+  // Язык переключается внутри подборки, а не уводит в общий каталог.
+  const pageBase = collection ? `${base}/c/${collection.code}` : base;
   const firstPhoto = visible.findIndex((product) => Boolean(product.photo_url));
 
   return (
@@ -86,14 +94,14 @@ export default async function ShopPage({ params, searchParams }: Props) {
           <ThemeToggle className="size-11 border-field" lang={lang} />
           <div className="flex rounded-full border-[1.5px] border-field text-caption font-bold" role="group" aria-label={lang === "kz" ? "Тіл" : "Язык"}>
             <Link
-              href={shopHref(base, "ru", activeCat)}
+              href={shopHref(pageBase, "ru", activeCat)}
               aria-current={lang === "ru" ? "true" : undefined}
               className={`flex min-h-11 min-w-11 items-center justify-center rounded-l-full px-3 ${lang === "ru" ? "bg-ink text-cream" : "text-muted"}`}
             >
               RU
             </Link>
             <Link
-              href={shopHref(base, "kz", activeCat)}
+              href={shopHref(pageBase, "kz", activeCat)}
               aria-current={lang === "kz" ? "true" : undefined}
               className={`flex min-h-11 min-w-11 items-center justify-center rounded-r-full px-3 ${lang === "kz" ? "bg-ink text-cream" : "text-muted"}`}
             >
@@ -150,8 +158,14 @@ export default async function ShopPage({ params, searchParams }: Props) {
       <ShopAbout shop={shop} lang={lang} />
 
       <section id="main-content" tabIndex={-1} className="flex-1 px-4 pb-28 pt-4">
+        {collection && (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-xl font-extrabold">{t.collection}: {collection.title}</h2>
+            <Link href={shopHref(base, lang)} className="flex min-h-11 items-center font-semibold underline">{t.fullCatalog}</Link>
+          </div>
+        )}
         {visible.length === 0 ? (
-          <p className="card p-5 text-muted">{t.empty}</p>
+          <p className="card p-5 text-muted">{collection ? t.collectionEmpty : t.empty}</p>
         ) : (
           <ProductFilter
             minItems={SEARCH_MIN_PRODUCTS}

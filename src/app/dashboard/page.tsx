@@ -130,7 +130,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           </div>
         )}
 
-        <ProductCatalog products={products} />
+        <ProductCatalog products={products} site={site} slug={shop.slug} />
 
         {!nearLimit && <PlanCard slug={shop.slug} proUntil={shop.pro_until} lang={lang} />}
 

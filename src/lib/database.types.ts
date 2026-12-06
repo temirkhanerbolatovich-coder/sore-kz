@@ -43,6 +43,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"collections": {
+                  Row: {
+                    "code": string,"created_at": string,"id": string,"product_ids": string[],"shop_id": string,"title": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code"?: string,"created_at"?: string,"id"?: string,"product_ids": string[],"shop_id": string,"title": string
+                  }
+                  Update: {
+                    "code"?: string,"created_at"?: string,"id"?: string,"product_ids"?: string[],"shop_id"?: string,"title"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "collections_shop_id_fkey"
+      columns: ["shop_id"]
+isOneToOne: false
+      referencedRelation: "shops"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"bot_drafts": {
                   Row: {
                     "chat_id": number,"created_at": string,"id": string,"payload": NonNullable<Json>,"shop_id": string

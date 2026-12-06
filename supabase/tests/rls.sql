@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(141);
+select plan(147);
 insert into auth.users(id,email) values ('a0000000-0000-4000-8000-000000000001','rls-a@example.test'),('b0000000-0000-4000-8000-000000000001','rls-b@example.test');
 insert into public.shops(id,owner_id,name,slug,whatsapp) values
 ('a0000000-0000-4000-8000-000000000002','a0000000-0000-4000-8000-000000000001','Shop A','rls-shop-a','77011111111'),
@@ -251,6 +251,22 @@ reset role;
 set local role anon;
 select throws_like($$select count(*) from public.shelf_drafts$$, '%permission denied%', 'anonymous cannot read drafts');
 reset role;
+
+-- Подборки: читают все, меняет владелец, не больше 20 на магазин.
+set local role authenticated;
+select set_config('request.jwt.claim.sub','b0000000-0000-4000-8000-000000000001',true);
+select lives_ok($$insert into public.collections(shop_id, title, product_ids) values ('b0000000-0000-4000-8000-000000000002', 'Новинки', array['b0000000-0000-4000-8000-000000000003']::uuid[])$$, 'owner creates a collection');
+select set_config('request.jwt.claim.sub','a0000000-0000-4000-8000-000000000001',true);
+select throws_like($$insert into public.collections(shop_id, title, product_ids) values ('b0000000-0000-4000-8000-000000000002', 'Чужая', array['b0000000-0000-4000-8000-000000000003']::uuid[])$$, '%row-level security%', 'another seller cannot create a collection');
+reset role;
+set local role anon;
+select is((select count(*)::integer from public.collections), 1, 'anyone can read collections');
+select throws_like($$insert into public.collections(shop_id, title, product_ids) values ('b0000000-0000-4000-8000-000000000002', 'Аноним', array['b0000000-0000-4000-8000-000000000003']::uuid[])$$, '%permission denied%', 'anonymous cannot create a collection');
+reset role;
+select throws_like($$insert into public.collections(shop_id, title, product_ids) values ('b0000000-0000-4000-8000-000000000002', '', array['b0000000-0000-4000-8000-000000000003']::uuid[])$$, '%collections_title_check%', 'an empty title is rejected');
+insert into public.collections(shop_id, title, product_ids) select 'b0000000-0000-4000-8000-000000000002', 'Ещё ' || i, array['b0000000-0000-4000-8000-000000000003']::uuid[] from generate_series(1, 19) i;
+select throws_like($$insert into public.collections(shop_id, title, product_ids) values ('b0000000-0000-4000-8000-000000000002', 'Лишняя', array['b0000000-0000-4000-8000-000000000003']::uuid[])$$, '%collection limit%', 'a shop has at most 20 collections');
+delete from public.collections where shop_id = 'b0000000-0000-4000-8000-000000000002';
 
 insert into auth.users(id,email) values ('c0000000-0000-4000-8000-000000000001','rls-c@example.test');
 insert into public.shops(id,owner_id,name,slug,whatsapp) values ('c0000000-0000-4000-8000-000000000002','c0000000-0000-4000-8000-000000000001','Shop C','rls-shop-c','77033333334');

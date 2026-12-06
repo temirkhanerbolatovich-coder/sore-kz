@@ -19,6 +19,7 @@ type Draft = {
   key: number;
   photoUrl: string | null;
   title: string;
+  titleKz: string;
   descRu: string;
   descKz: string;
   category: string;
@@ -31,6 +32,7 @@ type Draft = {
 
 type ApiItem = {
   title: string;
+  title_kz?: string;
   description_ru: string;
   description_kz: string;
   category: string;
@@ -136,6 +138,7 @@ export function ShelfForm({ slots }: { slots: number }) {
             key: i,
             photoUrl: item.photo_url,
             title: item.title,
+            titleKz: item.title_kz ?? "",
             descRu: item.description_ru,
             descKz: item.description_kz,
             category: item.category,
@@ -176,12 +179,13 @@ export function ShelfForm({ slots }: { slots: number }) {
   }
 
   const chosen = drafts.filter((d) => d.selected);
-  const invalid = chosen.length === 0 || chosen.some((d) => !d.title.trim() || (d.mode === "fixed" && !(Number(d.price) > 0)));
+  const invalid = chosen.length === 0 || chosen.some((d) => !d.title.trim() || (d.mode === "fixed" && (d.review || !(Number(d.price) > 0))));
   const payload = JSON.stringify({
     source_photo_url: source,
     items: chosen.map((d) => ({
       photo_url: d.photoUrl,
       title: d.title,
+      title_kz: d.titleKz,
       description_ru: d.descRu,
       description_kz: d.descKz,
       category: d.category,
@@ -306,6 +310,14 @@ export function ShelfForm({ slots }: { slots: number }) {
                       className="input h-11"
                     />
                     <input
+                      aria-label={`${tr("Название на казахском", "Қазақша атауы")} ${index + 1}`}
+                      placeholder={tr("Название на казахском", "Қазақша атауы")}
+                      maxLength={120}
+                      value={d.titleKz}
+                      onChange={(e) => patch(d.key, { titleKz: e.target.value })}
+                      className="input h-11"
+                    />
+                    <input
                       aria-label={`${tr("Категория", "Санат")} ${index + 1}`}
                       placeholder={tr("Категория", "Санат")}
                       maxLength={60}
@@ -356,7 +368,12 @@ export function ShelfForm({ slots }: { slots: number }) {
                   )}
                 </div>
                 {d.review && d.mode === "fixed" && (
-                  <p className="text-caption font-semibold text-accent-dark">{tr("Цену прочитали с ценника — проверьте её.", "Бағаны бағалық белгіден оқыдық — тексеріңіз.")}</p>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-caption font-semibold text-accent-dark">{tr("Цену прочитали с ценника — проверьте её.", "Бағаны бағалық белгіден оқыдық — тексеріңіз.")}</p>
+                    <button type="button" aria-label={`${tr("Подтвердить цену", "Бағаны растау")} ${index + 1}`} className="min-h-11 text-sm font-bold underline" onClick={() => patch(d.key, { review: false })}>
+                      {tr("Подтвердить цену", "Бағаны растау")}
+                    </button>
+                  </div>
                 )}
               </li>
             ))}

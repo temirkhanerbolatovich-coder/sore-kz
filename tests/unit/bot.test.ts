@@ -59,7 +59,7 @@ describe("черновик фото полки", () => {
     const noPrice = draftToProduct(item({ photo_url: null }), "shop", src, 4);
     expect(noPrice).toMatchObject({ price: 0, price_mode: "request", price_needs_review: false, photo_url: src, source_photo_url: src, sort: 4 });
     const priced = draftToProduct(item({ price_hint: 2490 }), "shop", src, 5);
-    expect(priced).toMatchObject({ price: 2490, price_mode: "fixed", price_needs_review: true });
+    expect(priced).toMatchObject({ price: 0, price_mode: "request", price_needs_review: false });
   });
 
   it("не доверяет повреждённому jsonb", () => {

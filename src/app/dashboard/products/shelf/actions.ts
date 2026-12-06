@@ -22,6 +22,7 @@ const bbox = z
 const item = z.object({
   photo_url: z.string().min(1).nullable(),
   title: z.string().trim().min(1, "title-required").max(120),
+  title_kz: z.string().trim().max(120).default(""),
   description_ru: z.string().trim().max(1000).default(""),
   description_kz: z.string().trim().max(1000).default(""),
   category: z.string().trim().max(60).default(""),
@@ -65,6 +66,9 @@ export async function saveShelf(_prev: ShelfState, formData: FormData): Promise<
   if (data.items.some((i) => i.price_mode === "fixed" && i.price <= 0)) {
     return { error: t("У товаров с точной ценой укажите цену в тенге или выберите «По запросу».", "Нақты бағалы тауарларға теңгемен баға көрсетіңіз немесе «Сұраныс бойынша» таңдаңыз.") };
   }
+  if (data.items.some((i) => i.price_mode === "fixed" && i.price_needs_review)) {
+    return { error: t("Подтвердите цены, прочитанные с фото, перед публикацией.", "Жарияламас бұрын фотодан оқылған бағаларды растаңыз.") };
+  }
 
   const { supabase, shop, user } = await requireShop();
   const source = data.source_photo_url;
@@ -83,6 +87,7 @@ export async function saveShelf(_prev: ShelfState, formData: FormData): Promise<
   const rows = data.items.map((i, idx) => ({
     shop_id: shop.id,
     title: i.title,
+    title_kz: i.title_kz || null,
     description_ru: i.description_ru || null,
     description_kz: i.description_kz || null,
     category: i.category || null,

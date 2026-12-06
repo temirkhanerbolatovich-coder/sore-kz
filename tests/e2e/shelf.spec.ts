@@ -28,8 +28,9 @@ test("фото полки: черновики, правка, публикаци�
     await loginAs(page, request, email);
     const calls = await mockShelf(page);
     await page.goto("/dashboard");
-    await expect(page.getByRole("link", { name: "Добавить по фото полки" })).toHaveAttribute("href", "/dashboard/products/shelf");
-    await page.goto("/dashboard/products/shelf");
+    const shelfLink = page.getByRole("link", { name: /^Фото полки/ });
+    await expect(shelfLink).toHaveAttribute("href", "/dashboard/products/shelf");
+    await shelfLink.click();
     await page.waitForLoadState("networkidle");
     await page.locator("#shelf-file").setInputFiles("public/icon-512.png");
 
@@ -45,6 +46,8 @@ test("фото полки: черновики, правка, публикаци�
     await expect(page.getByText("Нашли товаров: 3")).toBeVisible();
     await expect(page.getByText("Цену прочитали с ценника — проверьте её.")).toBeVisible();
     await expect(page.getByLabel("Цена 1, ₸")).toHaveValue("450");
+    await expect(page.getByRole("button", { name: "Опубликовать выбранные (3)" })).toBeDisabled();
+    await page.getByRole("button", { name: "Подтвердить цену 1" }).click();
     await expect(page.getByRole("button", { name: "Опубликовать выбранные (3)" })).toBeEnabled();
 
     // Третий товар не нужен, второму продавец даёт своё название и цену.
@@ -63,7 +66,7 @@ test("фото полки: черновики, правка, публикаци�
 
     const { data: rows } = await admin.from("products").select("title,price,price_mode,bbox,source_photo_url,photo_url,price_needs_review").eq("shop_id", shopId).order("sort");
     expect(rows).toHaveLength(2);
-    expect(rows![0]).toMatchObject({ title: "Вода «Тассай» 1 л", price: 450, price_mode: "fixed", price_needs_review: true, bbox: shelfItems[0].bbox });
+    expect(rows![0]).toMatchObject({ title: "Вода «Тассай» 1 л", price: 450, price_mode: "fixed", price_needs_review: false, bbox: shelfItems[0].bbox });
     expect(rows![1]).toMatchObject({ title: "Сок «Да-Да» яблоко", price: 600, price_needs_review: false });
     // Без вырезки товар показывает весь снимок полки, снимок один на оба товара.
     expect(rows![0].source_photo_url).toBe(rows![1].source_photo_url);
@@ -96,6 +99,7 @@ test("фото полки: сверх бесплатного лимита выб
     await page.waitForLoadState("networkidle");
     await page.locator("#shelf-file").setInputFiles("public/icon-512.png");
     await expect(page.getByLabel("Название 3")).toBeVisible({ timeout: 30_000 });
+    await page.getByRole("button", { name: "Подтвердить цену 1" }).click();
     await expect(page.getByRole("button", { name: "Опубликовать выбранные (1)" })).toBeEnabled();
     await page.getByRole("checkbox", { name: "Выложить товар 2" }).click();
     await expect(page.getByText("можно добавить ещё 1")).toBeVisible();

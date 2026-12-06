@@ -18,9 +18,11 @@
  * Скрипт можно запускать повторно: товары и фото демо-магазинов пересоздаются.
  * Адреса начинаются с «demo-»: такие магазины не попадают в sitemap и закрыты от индексации (src/lib/slug.ts).
  */
+import { existsSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
+import { pathToFileURL } from "node:url";
 import sharp from "sharp";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { loadEnvConfig } from "@next/env";
@@ -217,14 +219,11 @@ async function removeShop(admin: SupabaseClient, shop: DemoShop) {
 
 /** Общие демо-магазины и, если файл есть, локальные витрины для конкретных магазинов (scripts/demo-shops/local-shops.ts, в git не попадает). */
 async function loadShops(): Promise<DemoShop[]> {
-  try {
-    const { LOCAL_SHOPS } = (await import("./demo-shops/local-shops")) as { LOCAL_SHOPS: DemoShop[] };
-    return [...DEMO_SHOPS, ...LOCAL_SHOPS];
-  } catch (e) {
-    const code = (e as NodeJS.ErrnoException).code;
-    if (code === "ERR_MODULE_NOT_FOUND" || code === "MODULE_NOT_FOUND") return DEMO_SHOPS;
-    throw e;
-  }
+  const localShopsPath = path.join(__dirname, "demo-shops", "local-shops.ts");
+  if (!existsSync(localShopsPath)) return DEMO_SHOPS;
+
+  const { LOCAL_SHOPS } = (await import(pathToFileURL(localShopsPath).href)) as { LOCAL_SHOPS: DemoShop[] };
+  return [...DEMO_SHOPS, ...LOCAL_SHOPS];
 }
 
 /** Магазины для работы: все или только перечисленные в --only (через запятую). */

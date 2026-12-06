@@ -64,21 +64,21 @@ export function asDraftPayload(value: unknown): DraftPayload | null {
   return ok ? (value as DraftPayload) : null;
 }
 
-/** Строка для таблицы products из выбранного черновика. Цену с ценника продавец обязан проверить. */
+/** The bot has no price confirmation step; the seller can set the price in the dashboard. */
 export function draftToProduct(item: DraftItem, shopId: string, source: string, sort: number) {
-  const price = item.price_hint && item.price_hint > 0 ? Math.round(item.price_hint) : 0;
   return {
     shop_id: shopId,
     title: item.title.slice(0, 120),
+    title_kz: item.title_kz?.trim().slice(0, 120) || null,
     description_ru: item.description_ru || null,
     description_kz: item.description_kz || null,
     category: item.category || null,
-    price,
-    price_mode: price > 0 ? "fixed" : "request",
+    price: 0,
+    price_mode: "request",
     photo_url: item.photo_url ?? source,
     source_photo_url: source,
     bbox: item.bbox as BBox,
-    price_needs_review: price > 0,
+    price_needs_review: false,
     in_stock: true,
     sort,
   };

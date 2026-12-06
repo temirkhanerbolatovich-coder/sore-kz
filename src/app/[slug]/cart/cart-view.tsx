@@ -3,9 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { publicRpc } from "@/lib/public-rpc";
+import { createClient } from "@/lib/supabase/client";
 import { lineKey, useCart, useHydrated, useShopLines, type StoredLine } from "@/lib/cart";
 import { tFor, shopHref, type Lang } from "@/lib/lang";
-import { DemoActionStub, DemoNotice, PausedNotice } from "@/components/demo-notice";
+import { DemoNotice, PausedNotice } from "@/components/demo-notice";
 import { buildOrderText, formatPhoneInput, formatPrice, normalizePhone, orderTotal, whatsappUrl, type CartLine } from "@/lib/order";
 import { ProductPhoto } from "@/components/product-photo";
 
@@ -22,18 +23,27 @@ const MIN_ORDER_FORM_AGE_MS = 2000;
 // После перехода в WhatsApp покупатель часто жмёт «Назад»: тогда показываем номер заказа, а не пустую корзину.
 const LAST_ORDER_KEY = "sore-last-order";
 const LAST_ORDER_TTL_MS = 6 * 3_600_000;
-type LastOrder = { slug: string; number: number | null; statusHref: string; url: string; text: string; at: number };
+const CUSTOMER_KEY = "sore-customer";
+type LastOrder = { slug: string; number: number | null; statusHref: string; at: number };
 
 function readLastOrder(slug: string): LastOrder | null {
   try {
-    const saved = JSON.parse(localStorage.getItem(LAST_ORDER_KEY) || "null") as LastOrder | null;
-    if (saved && saved.slug === slug && typeof saved.url === "string" && Date.now() - saved.at < LAST_ORDER_TTL_MS) return saved;
+    const saved = JSON.parse(sessionStorage.getItem(LAST_ORDER_KEY) || "null") as LastOrder | null;
+    if (saved && /^\/o\/[a-f0-9]+(?:\?lang=kz)?$/.test(saved.statusHref) && Date.now() - saved.at < LAST_ORDER_TTL_MS) {
+      return saved.slug === slug ? saved : null;
+    }
   } catch { /* Optional browser storage. */ }
+  forgetLastOrder();
   return null;
 }
 
 function forgetLastOrder() {
-  try { localStorage.removeItem(LAST_ORDER_KEY); } catch { /* Optional browser storage. */ }
+  try { sessionStorage.removeItem(LAST_ORDER_KEY); } catch { /* Optional browser storage. */ }
+}
+
+function clearCustomerDetails() {
+  try { localStorage.removeItem(CUSTOMER_KEY); } catch { /* Optional browser storage. */ }
+  forgetLastOrder();
 }
 
 type ShopInfo = { id: string; slug: string; name: string; whatsapp: string; telegram: string | null; leadDays: number; acceptingOrders?: boolean; paymentInfo?: string | null; deliveryInfo?: string | null; booking?: boolean; demo?: boolean };
@@ -88,7 +98,13 @@ export function CartView({ shop, lang, products }: { shop: ShopInfo; lang: Lang;
   const [sentText, setSentText] = useState("");
   const [sentNumber, setSentNumber] = useState<number | null>(null);
   const [statusHref, setStatusHref] = useState("");
+  const [demoFinished, setDemoFinished] = useState(false);
   const openedAt = useRef<number | null>(null);
+
+  useEffect(() => {
+    // Remove older versions that stored the complete WhatsApp message and delivery details.
+    try { localStorage.removeItem(LAST_ORDER_KEY); } catch { /* Optional browser storage. */ }
+  }, []);
 
   useEffect(() => {
     if (hydrated) openedAt.current = performance.now();
@@ -97,24 +113,22 @@ export function CartView({ shop, lang, products }: { shop: ShopInfo; lang: Lang;
   useEffect(() => {
     // Hydration synchronizes the persisted browser cart and contact details with server data.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setNotice(useCart.getState().reconcile(shop.slug, products));
+    setNotice(useCart.getState().reconcile(shop.slug, products, lang));
     try {
-      const saved = JSON.parse(localStorage.getItem("sore-customer") || "{}");
+      const saved = JSON.parse(localStorage.getItem(CUSTOMER_KEY) || "{}");
       if (typeof saved.name === "string") setName(saved.name.slice(0,80));
       if (typeof saved.phone === "string") setPhone(saved.phone.slice(0,30));
     } catch { /* Optional browser storage. */ }
-  }, [shop.slug, products]);
+  }, [shop.slug, products, lang]);
 
   useEffect(() => {
-    if (!hydrated || useCart.getState().lines.length > 0) return;
+    if (!hydrated || shop.demo) return;
     const last = readLastOrder(shop.slug);
-    if (!last) return;
+    if (!last || useCart.getState().lines.length > 0) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setSentNumber(last.number);
     setStatusHref(last.statusHref);
-    setSentText(last.text);
-    setSentUrl(last.url);
-  }, [hydrated, shop.slug]);
+  }, [hydrated, shop.slug, shop.demo]);
 
   const backHref = shopHref(`/${shop.slug}`, lang);
   const total = orderTotal(lines);
@@ -150,7 +164,7 @@ export function CartView({ shop, lang, products }: { shop: ShopInfo; lang: Lang;
     try {
     const { data, error: rpcError } = await publicRpc("create_order", {
       p_shop: shop.id,
-      p_items: lines.map((l) => ({ id: l.id, qty: booking ? 1 : l.qty, variant: l.variantId ?? null })),
+      p_items: lines.map((l) => ({ id: l.id, qty: booking ? 1 : l.qty, variant: l.variantId ?? null, expected_price: l.price })),
       p_name: name.trim(),
       p_phone: digits,
       p_address: booking ? "Запись" : delivery === "delivery" ? address.trim() : "Самовывоз",
@@ -161,8 +175,15 @@ export function CartView({ shop, lang, products }: { shop: ShopInfo; lang: Lang;
 
     const row = Array.isArray(data) ? data[0] : null;
     if (rpcError || !row) {
-      setSending(false);
       const message = rpcError?.message || "";
+      if (message.includes("price changed")) {
+        const { data: fresh, error: refreshError } = await createClient().from("products").select("*")
+          .eq("shop_id", shop.id).eq("is_hidden", false).in("id", lines.map((line) => line.id));
+        if (refreshError || !fresh) return setError(t.priceRefreshError);
+        useCart.getState().reconcile(shop.slug, fresh, lang);
+        setError(t.priceChanged);
+        return;
+      }
       setError(message.includes("orders paused") ? t.paused : message.includes("rate limit") ? t.rateLimit : message.includes("unavailable") ? t.unavailable : message.includes("invalid phone") ? t.phoneError : message.includes("invalid items") || message.includes("quantity") ? t.invalidItems : message.includes("date too early") ? t.dateTooEarly : message.includes("date required") ? t.dateRequired : message.includes("total too large") ? t.tooLarge : t.orderError);
       return;
     }
@@ -186,10 +207,10 @@ export function CartView({ shop, lang, products }: { shop: ShopInfo; lang: Lang;
     });
     const url = whatsappUrl(shop.whatsapp, text);
 
-    try { localStorage.setItem("sore-customer", JSON.stringify({ name: name.trim(), phone: digits })); } catch { /* Optional storage. */ }
+    try { localStorage.setItem(CUSTOMER_KEY, JSON.stringify({ name: name.trim(), phone: digits })); } catch { /* Optional storage. */ }
     clear();
     try {
-      localStorage.setItem(LAST_ORDER_KEY, JSON.stringify({ slug: shop.slug, number: Number(row.order_number) || null, statusHref: statusPath, url, text, at: Date.now() } satisfies LastOrder));
+      sessionStorage.setItem(LAST_ORDER_KEY, JSON.stringify({ slug: shop.slug, number: Number(row.order_number) || null, statusHref: statusPath, at: Date.now() } satisfies LastOrder));
     } catch { /* Optional browser storage. */ }
     setSentNumber(Number(row.order_number));
     setStatusHref(statusPath);
@@ -201,7 +222,18 @@ export function CartView({ shop, lang, products }: { shop: ShopInfo; lang: Lang;
 
   if (!hydrated) return <div className="flex-1" />;
 
-  if (sentUrl) {
+  if (shop.demo && demoFinished) {
+    return (
+      <main id="main-content" tabIndex={-1} className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
+        <h1 className="text-2xl font-extrabold">{t.demoFinished}</h1>
+        <p className="text-muted">{t.demoExplanation}</p>
+        <Link href={backHref} className="btn-outline">{t.back}</Link>
+        <Link href="/login" className="btn-dark">{t.demoCta}</Link>
+      </main>
+    );
+  }
+
+  if (statusHref || sentUrl) {
     return (
       <main id="main-content" tabIndex={-1} lang={lang === "kz" ? "kk" : "ru"} className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
         <span aria-hidden="true" className="pop-in flex size-16 items-center justify-center rounded-full bg-ok-bg text-ok-ink">
@@ -211,10 +243,10 @@ export function CartView({ shop, lang, products }: { shop: ShopInfo; lang: Lang;
           {t.accepted}
           {sentNumber ? ` · №${sentNumber}` : ""}
         </h1>
-        <p className="text-lead font-semibold">{t.nextStep}</p>
-        <p className="leading-relaxed text-muted">
+        {sentUrl && <p className="text-lead font-semibold">{t.nextStep}</p>}
+        {sentUrl && <p className="leading-relaxed text-muted">
           {t.waHelp}
-        </p>
+        </p>}
         <section aria-label={t.whatNext} className="flex w-full flex-col gap-1.5 rounded-xl border border-line bg-surface p-3 text-left text-sm">
           <h2 className="font-bold">{t.whatNext}</h2>
           <ul className="flex list-disc flex-col gap-1 pl-5 text-muted">
@@ -229,11 +261,11 @@ export function CartView({ shop, lang, products }: { shop: ShopInfo; lang: Lang;
             {statusHref && <li>{t.afterTrack}</li>}
           </ul>
         </section>
-        <a href={sentUrl} className="btn-wa h-14 w-full text-lg">
+        {sentUrl && <a href={sentUrl} className="btn-wa h-14 w-full text-lg">
           <WhatsAppIcon />
           {t.openWa}
-        </a>
-        {shop.telegram && <TelegramContact username={shop.telegram} text={sentText} label={t.writeTelegram} copiedLabel={t.tgCopied} />}
+        </a>}
+        {shop.telegram && sentText && <TelegramContact username={shop.telegram} text={sentText} label={t.writeTelegram} copiedLabel={t.tgCopied} />}
         {statusHref && (
           <Link href={statusHref} className="btn-outline h-12 w-full">
             {t.trackOrder}
@@ -242,6 +274,7 @@ export function CartView({ shop, lang, products }: { shop: ShopInfo; lang: Lang;
         <Link href={backHref} onClick={forgetLastOrder} className="btn-outline h-12 w-full">
           {t.newOrder}
         </Link>
+        <button type="button" className="min-h-11 text-sm underline" onClick={() => { clearCustomerDetails(); setName(""); setPhone(""); setAddress(""); setComment(""); setStatusHref(""); setSentUrl(""); setSentText(""); }}>{t.clearDetails}</button>
       </main>
     );
   }
@@ -313,7 +346,7 @@ export function CartView({ shop, lang, products }: { shop: ShopInfo; lang: Lang;
             {t.clearCart}
           </button>
 
-          <div className="flex flex-col gap-3">
+          {!shop.demo && <div className="flex flex-col gap-3">
             <h2 className="text-lead font-bold">{t.details}</h2>
             <Field label={t.name} htmlFor="name">
               <input id="name" required maxLength={80} autoComplete="name" value={name} aria-invalid={fieldErrors.name ? true : undefined} aria-describedby={fieldErrors.name ? "name-error" : undefined} onChange={(e) => { setName(e.target.value); setFieldErrors((f) => ({ ...f, name: undefined })); }} className="input scroll-mb-72" />
@@ -339,7 +372,7 @@ export function CartView({ shop, lang, products }: { shop: ShopInfo; lang: Lang;
             <input type="text" name="website" tabIndex={-1} autoComplete="off" hidden />
 
             <p className="text-sm text-muted">{t.savedHint}</p>
-            <button type="button" className="min-h-11 text-sm underline" onClick={() => { try { localStorage.removeItem("sore-customer"); } catch {} setName(""); setPhone(""); }}>{t.clearDetails}</button>
+            <button type="button" className="min-h-11 text-sm underline" onClick={() => { clearCustomerDetails(); setName(""); setPhone(""); }}>{t.clearDetails}</button>
             {(shop.paymentInfo || shop.deliveryInfo) && (
               <section aria-label={t.termsTitle} className="flex flex-col gap-1 rounded-xl border border-line bg-surface p-3 text-sm">
                 <h3 className="font-bold">{t.termsTitle}</h3>
@@ -384,7 +417,7 @@ export function CartView({ shop, lang, products }: { shop: ShopInfo; lang: Lang;
             <Field label={t.comment} htmlFor="comment">
               <input id="comment" maxLength={300} placeholder={t.commentHint} value={comment} onChange={(e) => setComment(e.target.value)} className="input" />
             </Field>
-          </div>
+          </div>}
 
           {error && (
             <FocusAlert className="text-sm font-semibold text-accent-dark" message={error} />
@@ -398,7 +431,7 @@ export function CartView({ shop, lang, products }: { shop: ShopInfo; lang: Lang;
           </div>
           {shop.demo ? (
             <>
-              <DemoActionStub lang={lang} className="h-14 text-lg" />
+              <button type="button" className="btn-dark h-14 text-lg" onClick={() => setDemoFinished(true)}>{t.demoCheckout}</button>
               <DemoNotice lang={lang} />
             </>
           ) : (
@@ -408,15 +441,15 @@ export function CartView({ shop, lang, products }: { shop: ShopInfo; lang: Lang;
                 <WhatsAppIcon />
                 {sending ? t.sending : t.order}
               </button>
-              <p className="hidden text-center text-caption text-muted md:block">{t.orderHint}</p>
+              <p className="text-center text-caption text-muted">{t.orderHint}</p>
             </>
           )}
-          <p className="text-center text-caption text-muted">
+          {!shop.demo && <p className="text-center text-caption text-muted">
             {t.consent}{" "}
-            <Link href="/privacy" className="py-2.5 underline">
+            <Link href={shopHref("/privacy", lang)} className="py-2.5 underline">
               {t.consentLink}
             </Link>
-          </p>
+          </p>}
         </div>
       </form>
     </main>

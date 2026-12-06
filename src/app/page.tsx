@@ -72,11 +72,16 @@ export default async function Home({ searchParams }: Props) {
         </div>
       </header>
 
-      <section id="main-content" tabIndex={-1} className="flex flex-wrap items-center gap-14">
-        <div className="flex min-w-0 flex-[1_1_440px] flex-col gap-6">
+      <section id="main-content" tabIndex={-1} className="grid items-center gap-5 lg:grid-cols-2 lg:gap-x-12">
+        <div className="flex min-w-0 flex-col gap-3 lg:col-start-1 lg:row-start-1 lg:self-end">
           <span className="self-start rounded-full bg-accent-soft px-3.5 py-1.5 text-sm font-semibold text-accent-dark">{t.badge}</span>
           <h1 className="text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-6xl">{t.h1}</h1>
           <p className="max-w-xl text-lg leading-relaxed text-muted sm:text-xl">{t.lead}</p>
+        </div>
+        <Link href={demoHref} className="mx-auto block rounded-[var(--radius-card)] lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <HeroShowcase label={t.exampleLabel} found={t.aiFound} shop={t.storefront} cart={t.cart} prices={t.prices} />
+        </Link>
+        <div className="flex flex-col gap-3 lg:col-start-1 lg:row-start-2 lg:self-start">
           <div className="flex flex-wrap items-center gap-3">
             <Link href="/login" className="btn-accent min-h-14 text-lg">
               {t.create}
@@ -88,9 +93,6 @@ export default async function Home({ searchParams }: Props) {
           <p className="text-body text-muted">{t.free}</p>
         </div>
 
-        <Link href={demoHref} className="mx-auto block rounded-[var(--radius-card)]">
-          <HeroShowcase label={t.exampleLabel} found={t.aiFound} shop={t.storefront} cart={t.cart} prices={t.prices} />
-        </Link>
       </section>
 
       <section className="card p-6 sm:p-8" aria-labelledby="problem">
@@ -177,11 +179,10 @@ export default async function Home({ searchParams }: Props) {
                 <li key={item}>{item}</li>
               ))}
             </ul>
-            <p className="mt-auto text-sm text-muted">{t.proNote}</p>
+            <p className="mt-auto text-sm text-muted">{proContact ? t.proNote : lang === "kz" ? "Қазір Pro қосуға өтінім қабылданбайды." : "Подключение Pro сейчас недоступно."}</p>
             {proContact && (
               <a href={proContact} target="_blank" rel="noopener noreferrer" className="btn-wa">
-                <WhatsAppIcon />
-                {t.proContact}
+                {proContact.startsWith("mailto:") ? (lang === "kz" ? "Электрондық поштаға жазу" : "Написать на почту") : <><WhatsAppIcon />{t.proContact}</>}
               </a>
             )}
           </div>
@@ -207,10 +208,10 @@ export default async function Home({ searchParams }: Props) {
       <footer className="flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6 text-sm text-muted">
         <div>{t.madeIn}</div>
         <nav aria-label={t.legalNav} className="flex flex-wrap gap-x-5">
-          <Link href="/terms" className="flex min-h-11 items-center underline">
+          <Link href={lang === "kz" ? "/terms?lang=kz" : "/terms"} className="flex min-h-11 items-center underline">
             {t.terms}
           </Link>
-          <Link href="/privacy" className="flex min-h-11 items-center underline">
+          <Link href={lang === "kz" ? "/privacy?lang=kz" : "/privacy"} className="flex min-h-11 items-center underline">
             {t.privacy}
           </Link>
         </nav>

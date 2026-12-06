@@ -8,7 +8,7 @@ import { removeUnusedPhoto } from "@/lib/photo-cleanup";
 import { ownedPhotoPath } from "@/lib/photos";
 import { invalidateShop } from "@/lib/shop-data";
 import { productLimit } from "@/lib/types";
-import { newVariantId } from "@/lib/variants";
+import { newVariantId, type Variant } from "@/lib/variants";
 import { getUiLang, tr } from "@/lib/ui-lang";
 
 export type ProductState = { error?: string };
@@ -17,6 +17,7 @@ const text = (max: number) => z.string().trim().max(max).optional();
 
 const schema = z.object({
   title: z.string().trim().min(1, "title-empty").max(120, "title-long"),
+  title_kz: text(120),
   description_ru: text(1000),
   description_kz: text(1000),
   category: text(60),
@@ -30,6 +31,7 @@ export async function saveProduct(_prev: ProductState, formData: FormData): Prom
   const t = (ru: string, kz: string) => tr(lang, ru, kz);
   const parsed = schema.safeParse({
     title: formData.get("title") ?? "",
+    title_kz: formData.get("title_kz") ?? "",
     description_ru: formData.get("description_ru") ?? "",
     description_kz: formData.get("description_kz") ?? "",
     category: formData.get("category") ?? "",
@@ -46,7 +48,7 @@ export async function saveProduct(_prev: ProductState, formData: FormData): Prom
   const priceMode = rawMode === "from" || rawMode === "request" ? rawMode : "fixed";
   // «По запросу»: цену не вводят (в базе 0). Для «точной» и «от» нужна положительная цена.
   // Варианты (вес, размер): у каждого своё название и цена; базовая цена товара = самая низкая.
-  let variants: { id: string; title: string; price: number }[] = [];
+  let variants: Variant[] = [];
   try {
     const parsedVariants = z
       .array(
@@ -54,6 +56,7 @@ export async function saveProduct(_prev: ProductState, formData: FormData): Prom
           id: z.string().max(20).optional(),
           title: z.string().trim().min(1).max(40),
           price: z.coerce.number().int().min(1).max(100_000_000),
+          in_stock: z.boolean().optional(),
         }),
       )
       .max(10)
@@ -62,6 +65,7 @@ export async function saveProduct(_prev: ProductState, formData: FormData): Prom
       id: v.id && /^[a-zA-Z0-9_-]{1,20}$/.test(v.id) ? v.id : newVariantId(),
       title: v.title,
       price: v.price,
+      ...(v.in_stock === false ? { in_stock: false } : {}),
     }));
   } catch {
     return { error: t("Проверьте варианты: у каждого нужны название и цена в тенге.", "Нұсқаларды тексеріңіз: әрқайсысының атауы мен теңгедегі бағасы болуы керек.") };
@@ -80,6 +84,7 @@ export async function saveProduct(_prev: ProductState, formData: FormData): Prom
 
   const row = {
     title: d.title,
+    title_kz: d.title_kz || null,
     description_ru: d.description_ru || null,
     description_kz: d.description_kz || null,
     category: d.category || null,

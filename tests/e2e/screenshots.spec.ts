@@ -117,6 +117,7 @@ for (const theme of ["light", "dark"] as const) {
         await page.getByRole("group", { name: `Цена ${n}` }).getByRole("button", { name: "Точная" }).click();
         await page.getByLabel(`Цена ${n}, ₸`).fill(String(n * 300));
       }
+      for (const button of await page.getByRole("button", { name: /Подтвердить цену/ }).all().then((buttons) => buttons.reverse())) await button.click();
       await page.getByRole("button", { name: /Опубликовать выбранные/ }).click();
       await expect(page).toHaveURL(/\/dashboard(\?.*)?$/);
       await shot(page, "06-dashboard-products", theme, width);
@@ -150,7 +151,7 @@ for (const theme of ["light", "dark"] as const) {
       await shot(buyer, "11-cart", theme, width);
       await buyer.clock.fastForward(2_000);
       await buyer.getByRole("button", { name: /Заказать в WhatsApp/ }).click();
-      await expect(buyer.getByRole("heading", { name: /Заказ принят/ })).toBeVisible();
+      await expect(buyer.getByRole("heading", { name: /Заявка создана/ })).toBeVisible();
       await shot(buyer, "12-order-done", theme, width);
       await buyer.getByRole("link", { name: "Следить за заказом" }).click();
       await expect(buyer.getByRole("heading", { name: /Заказ №/ })).toBeVisible();

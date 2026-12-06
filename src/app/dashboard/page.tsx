@@ -90,7 +90,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         {products.length === 0 && <AddProducts />}
         <HomeScreenHint />
         {nearLimit && <PlanCard slug={shop.slug} proUntil={shop.pro_until} lang={lang} />}
-        <FirstSteps hasProducts={products.length > 0} shared={stats.views > 0} telegram={telegram} profileDone={Boolean(shop.avatar_url || shop.about)} />
+        <FirstSteps hasProducts={products.some((product) => !product.is_hidden)} telegram={telegram} profileDone={Boolean(shop.avatar_url && shop.about?.trim())} />
 
         {products.length > 0 && (
           <div className="flex items-center justify-between px-5 pt-2">
@@ -108,7 +108,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           </section>
         )}
 
-        {!full && (
+        {!full && products.length > 0 && (
           <div className="flex flex-col gap-2 px-5 pt-2">
             <Link href="/dashboard/products/shelf" className="btn-dark h-12 min-h-12 w-full text-body">
               <CameraIcon />

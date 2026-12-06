@@ -6,12 +6,11 @@ import { useTr } from "@/components/ui-lang";
 type Step = { done: boolean; title: string; text: string; href?: string; cta?: string };
 
 /** Подсказка «Первые шаги» для нового продавца: показывается, пока что-то из списка не сделано. */
-export function FirstSteps({ hasProducts, shared, telegram, profileDone }: { hasProducts: boolean; shared: boolean; telegram: "off" | "pending" | "done"; profileDone: boolean }) {
+export function FirstSteps({ hasProducts, telegram, profileDone }: { hasProducts: boolean; telegram: "off" | "pending" | "done"; profileDone: boolean }) {
   const tr = useTr();
   const steps: Step[] = [
-    { done: hasProducts, title: tr("Добавьте первый товар", "Алғашқы тауарды қосыңыз"), text: tr("Выберите способ в блоке выше: ИИ составит описание по фото.", "Жоғарыдағы блоктан тәсілді таңдаңыз: ЖИ фото бойынша сипаттама жасайды.") },
+    { done: hasProducts, title: tr("Покажите первый товар на витрине", "Алғашқы тауарды витринада көрсетіңіз"), text: tr("Добавьте товар или верните скрытый товар на витрину.", "Тауар қосыңыз немесе жасырылған тауарды витринаға қайтарыңыз.") },
     { done: profileDone, title: tr("Добавьте логотип и описание", "Логотип пен сипаттама қосыңыз"), text: tr("Витрина с фото и парой слов о вас вызывает больше доверия, чем пустой круг с буквой.", "Фотосы мен өзіңіз туралы бірер сөзі бар витрина әріпті бос шеңберден гөрі көбірек сенім тудырады."), href: "/dashboard/settings", cta: tr("Открыть настройки", "Баптауларды ашу") },
-    { done: shared, title: tr("Поделитесь ссылкой", "Сілтемемен бөлісіңіз"), text: tr("Поставьте ссылку в био Instagram или отправьте клиентам. Скопируйте её в карточке магазина.", "Сілтемені Instagram профиліне қойыңыз немесе клиенттерге жіберіңіз. Оны дүкен карточкасынан көшіріңіз.") },
     ...(telegram === "off" ? [] : [{ done: telegram === "done", title: tr("Подключите Telegram", "Telegram қосыңыз"), text: tr("Заказы будут приходить вам сообщением.", "Тапсырыстар сізге хабарлама болып келеді."), href: "/dashboard/settings", cta: tr("Подключить", "Қосу") }]),
   ];
   if (steps.every((s) => s.done)) return null;
@@ -51,6 +50,7 @@ export function FirstSteps({ hasProducts, shared, telegram, profileDone }: { has
           </li>
         ))}
       </ol>
+      {hasProducts && <p className="text-sm text-muted">{tr("Скопируйте ссылку на витрину в карточке магазина и добавьте её в профиль Instagram или отправьте покупателям.", "Дүкен карточкасынан витрина сілтемесін көшіріп, Instagram профиліне қосыңыз немесе сатып алушыларға жіберіңіз.")}</p>}
     </section>
   );
 }

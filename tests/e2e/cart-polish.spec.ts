@@ -12,6 +12,73 @@ async function openCart(page: Page, slug: string, titles: string[]) {
   await page.getByRole("link", { name: /Корзина/ }).click();
 }
 
+test("учебный заказ в /demo не отправляет запрос и не просит контакты", async ({ page }) => {
+  const calls: string[] = [];
+  await page.route(/\/rpc\/create_order|https:\/\/wa\.me\//, (route) => {
+    calls.push(route.request().url());
+    return route.abort();
+  });
+  await page.goto("/demo");
+  await expect(page.getByText(/Это демо-магазин/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Написать продавцу" })).toHaveCount(0);
+  await page.getByRole("button", { name: "В корзину", exact: true }).first().click();
+  await page.getByRole("link", { name: /Корзина/ }).click();
+  await expect(page.getByLabel("Телефон", { exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Посмотреть пример оформления" }).click();
+  await expect(page.getByRole("heading", { name: "Так выглядит оформленная заявка" })).toBeVisible();
+  expect(calls).toEqual([]);
+});
+
+test("изменившаяся цена требует повторного подтверждения", async ({ page }) => {
+  const s = stamp();
+  const email = `cart-price-${s}@example.test`;
+  const slug = `cart-price-${s}`;
+  const { shopId, products } = await seedShop(admin, { email, slug, products: [{ title: "Пирог", price: 1000 }] });
+  try {
+    await page.clock.install();
+    await openCart(page, slug, ["Пирог"]);
+    await page.getByLabel("Имя", { exact: true }).fill("Тест");
+    await page.getByLabel("Телефон", { exact: true }).fill("87013335577");
+    await page.getByRole("button", { name: "Самовывоз" }).click();
+    expect((await admin.from("products").update({ price: 1400 }).eq("id", products[0].id)).error).toBeNull();
+    let outgoing = 0;
+    await page.route("https://wa.me/**", (route) => { outgoing++; return route.fulfill({ status: 204 }); });
+    await page.clock.fastForward(2000);
+    const submit = page.getByRole("button", { name: "Заказать в WhatsApp" });
+    await submit.click();
+    await expect(page.getByText(/Цена изменилась/)).toBeVisible();
+    await expect(page.getByText(/1\s400\s₸/).first()).toBeVisible();
+    expect(outgoing).toBe(0);
+    expect((await admin.from("orders").select("id", { count: "exact", head: true }).eq("shop_id", shopId)).count).toBe(0);
+    await submit.click();
+    await expect(page.getByRole("heading", { name: /Заявка создана/ })).toBeVisible();
+    const { data } = await admin.from("orders").select("total").eq("shop_id", shopId).single();
+    expect(data?.total).toBe(1400);
+  } finally {
+    await cleanupUser(admin, email);
+  }
+});
+
+test("казахская карточка показывает недоступный размер и не даёт выбрать его", async ({ page }) => {
+  const s = stamp();
+  const email = `variant-stock-${s}@example.test`;
+  const slug = `variant-stock-${s}`;
+  const { products } = await seedShop(admin, { email, slug, products: [{ title: "Рубашка", price: 1000 }] });
+  try {
+    const { error } = await admin.from("products").update({ title_kz: "Жейде", variants: [
+      { id: "s", title: "S", price: 900, in_stock: false },
+      { id: "m", title: "M", price: 1000 },
+    ] }).eq("id", products[0].id);
+    expect(error).toBeNull();
+    await page.goto(`/${slug}/p/${products[0].id}?lang=kz`);
+    await expect(page.getByRole("heading", { name: "Жейде" })).toBeVisible();
+    await expect(page.getByRole("radio", { name: /^S/ })).toBeDisabled();
+    await expect(page.getByRole("radio", { name: "M", exact: true })).toBeChecked();
+  } finally {
+    await cleanupUser(admin, email);
+  }
+});
+
 test("поле телефона форматируется, ошибки доступны и заказ отправляется один раз", async ({ page }) => {
   const s = stamp();
   const email = `cart-input-${s}@example.test`;
@@ -60,7 +127,7 @@ test("поле телефона форматируется, ошибки дос�
     await expect(page.getByRole("button", { name: "Оформляем…" })).toBeDisabled();
     expect(sentPhone).toBe("77011234567");
     releaseRequest();
-    await expect(page.getByRole("heading", { name: /Заказ принят/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Заявка создана/ })).toBeVisible();
     await expect(page.getByRole("link", { name: "Открыть WhatsApp" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Следить за заказом" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Сделать новый заказ" })).toBeVisible();
@@ -68,6 +135,12 @@ test("поле телефона форматируется, ошибки дос�
     expect(error).toBeNull();
     expect(count).toBe(1);
     expect(requestCount).toBe(1);
+    const stored = await page.evaluate(() => ({ current: sessionStorage.getItem("sore-last-order"), legacy: localStorage.getItem("sore-last-order") }));
+    expect(stored.legacy).toBeNull();
+    expect(stored.current).toContain("statusHref");
+    expect(stored.current).not.toContain("Абая");
+    await page.getByRole("button", { name: "Удалить сохранённые данные заказа" }).click();
+    expect(await page.evaluate(() => [localStorage.getItem("sore-customer"), sessionStorage.getItem("sore-last-order")])).toEqual([null, null]);
   } finally {
     await cleanupUser(admin, email);
   }
@@ -145,7 +218,7 @@ test("лента показывает фактический статус зак
       await page.goto(`/${slug}`);
       await page.evaluate((value) => localStorage.setItem("sore-theme", value), theme);
       for (const [status, ru, kz] of [
-        ["new", "Принят", "Қабылданды"],
+        ["new", "Ожидает подтверждения", "Растауды күтуде"],
         ["done", "Выполнен", "Орындалды"],
         ["cancelled", "Отменён", "Бас тартылды"],
       ] as const) {

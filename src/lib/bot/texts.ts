@@ -73,7 +73,7 @@ export function pluralProducts(count: number): string {
 }
 
 const itemPrice = (item: DraftItem) =>
-  item.price_hint ? `${formatPrice(item.price_hint)} <i>(с ценника, проверьте)</i>` : "цена по запросу";
+  item.price_hint ? `${formatPrice(item.price_hint)} <i>(подсказка с фото; цену укажите в кабинете)</i>` : "цена по запросу";
 
 /** Черновики с фото полки: список с отметками. Кнопки под ним собирает draftKeyboard. */
 export function formatDraft(items: DraftItem[], remaining: number | null): string {

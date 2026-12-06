@@ -3,12 +3,12 @@ import type { CSSProperties } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getShopBySlug } from "@/lib/shop-data";
-import { parseLang, shopHref, tFor } from "@/lib/lang";
+import { parseLang, productTitle, shopHref, tFor } from "@/lib/lang";
 import { contactText, inquiryText, isInquiry, priceLabel, whatsappUrl } from "@/lib/order";
 import { InquiryButton } from "@/components/inquiry-button";
 import { BackIcon, WhatsAppIcon } from "@/components/icons";
 import { BackLink } from "@/components/back-link";
-import { variantsOf } from "@/lib/variants";
+import { availableProduct, variantsOf } from "@/lib/variants";
 import { AddToCart } from "@/components/add-to-cart";
 import { CartBar } from "@/components/cart-bar";
 import { ProductPhoto } from "@/components/product-photo";
@@ -84,7 +84,7 @@ export default async function ShopPage({ params, searchParams }: Props) {
           <ShareButton title={shop.name} label={t.share} copiedLabel={t.shared} className="-ml-2" />
           <div className="flex items-center gap-2">
           <ThemeToggle className="size-11 border-field" lang={lang} />
-          <div className="flex rounded-full border-[1.5px] border-field text-caption font-bold" role="group" aria-label="Язык">
+          <div className="flex rounded-full border-[1.5px] border-field text-caption font-bold" role="group" aria-label={lang === "kz" ? "Тіл" : "Язык"}>
             <Link
               href={shopHref(base, "ru", activeCat)}
               aria-current={lang === "ru" ? "true" : undefined}
@@ -133,7 +133,7 @@ export default async function ShopPage({ params, searchParams }: Props) {
       </header>
       {categories.length > 0 && (
         <div className="sticky top-0 z-20 border-b border-line bg-surface">
-          <nav className="flex gap-2 overflow-x-auto px-5 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Категории">
+          <nav className="flex gap-2 overflow-x-auto px-5 py-2" aria-label={lang === "kz" ? "Санаттар" : "Категории"}>
             <Chip href={shopHref(base, lang)} active={!activeCat}>
               {t.all}
             </Chip>
@@ -158,7 +158,7 @@ export default async function ShopPage({ params, searchParams }: Props) {
             labels={{ placeholder: t.search, empty: t.searchEmpty, reset: t.searchReset, clear: t.searchClear, found: t.searchFound }}
             items={visible.map((p, i) => ({
               id: p.id,
-              text: [p.title, p.category, p.description_ru, p.description_kz].filter(Boolean).join(" ").toLocaleLowerCase("ru"),
+              text: [p.title, p.title_kz, p.category, p.description_ru, p.description_kz].filter(Boolean).join(" ").toLocaleLowerCase("ru"),
               node: (
               <li
                 key={p.id}
@@ -168,16 +168,16 @@ export default async function ShopPage({ params, searchParams }: Props) {
                 <Link href={shopHref(`${base}/p/${p.id}`, lang)} className="flex flex-col">
                   <ProductPhoto
                     url={p.photo_url}
-                    alt={p.title}
+                    alt={productTitle(p, lang)}
                     seed={i}
                     thumbnail
                     transitionName={`photo-${p.id}`}
                     priority={i === firstPhoto}
                     eager={i < 4}
-                    className={`aspect-[4/3] w-full ${p.in_stock ? "" : "opacity-50 grayscale"}`}
+                    className={`aspect-[4/3] w-full ${availableProduct(p) ? "" : "opacity-50 grayscale"}`}
                   />
                   <div className="flex flex-col gap-1 p-3 pb-2">
-                    <div className="text-body font-semibold leading-tight">{p.title}</div>
+                    <div className="text-body font-semibold leading-tight">{productTitle(p, lang)}</div>
                     <div className="text-base font-extrabold">{priceLabel(p.price, p.price_mode, lang, variantsOf(p).length > 0)}</div>
                   </div>
                 </Link>
@@ -188,18 +188,18 @@ export default async function ShopPage({ params, searchParams }: Props) {
                     <InquiryButton
                       shopId={shop.id}
                       productId={p.id}
-                      href={whatsappUrl(shop.whatsapp, inquiryText(p.title, p.price, p.price_mode, shop.name))}
+                      href={whatsappUrl(shop.whatsapp, inquiryText(productTitle(p, lang), p.price, p.price_mode, shop.name))}
                       label={t.ask}
                     />
-                  ) : variantsOf(p).length > 0 && p.in_stock ? (
+                  ) : !shop.accepting_orders && availableProduct(p) ? (
+                    <PausedActionStub lang={lang} />
+                  ) : variantsOf(p).length > 0 && availableProduct(p) ? (
                     <Link
                       href={shopHref(`${base}/p/${p.id}`, lang)}
                       className="flex h-11 w-full items-center justify-center rounded-xl bg-ink text-sm font-bold text-cream"
                     >
                       {t.pick}
                     </Link>
-                  ) : !shop.accepting_orders && p.in_stock ? (
-                    <PausedActionStub lang={lang} />
                   ) : (
                     <AddToCart slug={shop.slug} product={p} lang={lang} booking={shop.booking_mode} />
                   )}
@@ -228,7 +228,7 @@ export default async function ShopPage({ params, searchParams }: Props) {
       </section>
 
       <CartBar slug={shop.slug} lang={lang} booking={shop.booking_mode} />
-      <ViewTracker shopId={shop.id} />
+      {!demo && <ViewTracker shopId={shop.id} />}
     </main>
   );
 }

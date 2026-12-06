@@ -2,18 +2,31 @@
 
 import { useState } from "react";
 import { useTr } from "@/components/ui-lang";
+import { markProgress } from "@/lib/seller-progress";
 
-export function CopyLink({ url }: { url: string }) {
+/** Открыть витрину как покупатель; шаг «Посмотрите витрину» засчитывается по нажатию. */
+export function OpenShopLink({ url, slug }: { url: string; slug: string }) {
+  const tr = useTr();
+  return (
+    <a href={url} target="_blank" rel="noopener noreferrer" onClick={() => markProgress(slug, "viewed")} className="btn-outline h-11 min-h-11 px-2 text-sm">
+      {tr("Открыть витрину", "Витринаны ашу")}
+    </a>
+  );
+}
+
+export function CopyLink({ url, slug }: { url: string; slug?: string }) {
   const tr = useTr();
   const [copied, setCopied] = useState(false);
 
   async function copy() {
     try {
       await navigator.clipboard.writeText(url);
+      if (slug) markProgress(slug, "copied");
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
       window.prompt(tr("Скопируйте ссылку:", "Сілтемені көшіріңіз:"), url);
+      if (slug) markProgress(slug, "copied");
     }
   }
 
@@ -25,7 +38,7 @@ export function CopyLink({ url }: { url: string }) {
 }
 
 /** Готовый текст для био Instagram или закрепа в Telegram: ссылка с призывом, чтобы покупатель понимал, что делать. */
-export function CopyBio({ url }: { url: string }) {
+export function CopyBio({ url, slug }: { url: string; slug?: string }) {
   const tr = useTr();
   const [copied, setCopied] = useState(false);
   const text = `${tr("Каталог и заказ", "Каталог және тапсырыс")}: ${url}`;
@@ -33,10 +46,12 @@ export function CopyBio({ url }: { url: string }) {
   async function copy() {
     try {
       await navigator.clipboard.writeText(text);
+      if (slug) markProgress(slug, "copied");
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
       window.prompt(tr("Скопируйте текст:", "Мәтінді көшіріңіз:"), text);
+      if (slug) markProgress(slug, "copied");
     }
   }
 

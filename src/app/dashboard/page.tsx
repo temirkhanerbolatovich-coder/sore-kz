@@ -5,7 +5,7 @@ import QRCode from "qrcode";
 import { requireShop } from "@/lib/shop";
 import { productLimit, type Product } from "@/lib/types";
 import { PlanCard } from "./plan-card";
-import { CopyBio, CopyLink } from "./copy-link";
+import { CopyBio, CopyLink, OpenShopLink } from "./copy-link";
 import { SavedToast } from "./saved-toast";
 import { DashboardNav } from "@/components/dashboard-nav";
 import { AddProducts } from "./add-products";
@@ -82,7 +82,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
       </div>
       <div className="px-5 lg:hidden">
-        <ShopSummary fullUrl={fullUrl} shown={shown} qr={qr} stats={stats} lang={lang} booking={shop.booking_mode} />
+        <ShopSummary slug={shop.slug} fullUrl={fullUrl} shown={shown} qr={qr} stats={stats} lang={lang} booking={shop.booking_mode} />
       </div>
       <div className="lg:flex lg:items-start lg:gap-4">
         <div id="main-content" tabIndex={-1} className="min-w-0 flex-1">
@@ -90,7 +90,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         {products.length === 0 && <AddProducts />}
         <HomeScreenHint />
         {nearLimit && <PlanCard slug={shop.slug} proUntil={shop.pro_until} lang={lang} />}
-        <FirstSteps hasProducts={products.some((product) => !product.is_hidden)} telegram={telegram} profileDone={Boolean(shop.avatar_url && shop.about?.trim())} />
+        <FirstSteps slug={shop.slug} fullUrl={fullUrl} hasProducts={products.some((product) => !product.is_hidden)} telegram={telegram} profileDone={Boolean(shop.avatar_url && shop.about?.trim())} />
 
         {products.length > 0 && (
           <div className="flex items-center justify-between px-5 pt-2">
@@ -145,7 +145,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
         </div>
         <aside className="hidden w-80 flex-none px-5 lg:block" aria-label={tr(lang, "Ссылка и статистика магазина", "Дүкен сілтемесі және статистикасы")}>
-          <ShopSummary fullUrl={fullUrl} shown={shown} qr={qr} stats={stats} lang={lang} booking={shop.booking_mode} desktop />
+          <ShopSummary slug={shop.slug} fullUrl={fullUrl} shown={shown} qr={qr} stats={stats} lang={lang} booking={shop.booking_mode} desktop />
         </aside>
       </div>
       <DashboardNav active="products" newOrders={stats.newOrders} />
@@ -153,7 +153,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   );
 }
 
-function ShopSummary({ fullUrl, shown, qr, stats, lang, booking, desktop = false }: {
+function ShopSummary({ slug, fullUrl, shown, qr, stats, lang, booking, desktop = false }: {
+  slug: string;
   lang: Lang;
   booking: boolean;
   fullUrl: string;
@@ -167,13 +168,11 @@ function ShopSummary({ fullUrl, shown, qr, stats, lang, booking, desktop = false
       <div className="card flex flex-col gap-3 p-3.5">
         <div className="break-all text-body font-semibold">{shown}</div>
         <div className="grid grid-cols-2 gap-2">
-          <a href={fullUrl} target="_blank" rel="noopener noreferrer" className="btn-outline h-11 min-h-11 px-2 text-sm">
-            {tr(lang, "Открыть витрину", "Витринаны ашу")}
-          </a>
-          <CopyLink url={fullUrl} />
+          <OpenShopLink url={fullUrl} slug={slug} />
+          <CopyLink url={fullUrl} slug={slug} />
         </div>
       </div>
-      <CopyBio url={fullUrl} />
+      <CopyBio url={fullUrl} slug={slug} />
       {desktop && <div className="rounded-2xl border border-line bg-surface p-4 text-center">
         <div role="img" aria-label={`${tr(lang, "QR-код витрины", "Витрина QR-коды")}: ${fullUrl}`} className="mx-auto w-40 overflow-hidden rounded-xl [&>svg]:size-full" dangerouslySetInnerHTML={{ __html: qr }} />
         <Link href="/dashboard/poster" className="mt-2 inline-flex min-h-11 items-center font-semibold underline">{tr(lang, "Плакат с QR-кодом", "QR-кодты плакат")}</Link>
